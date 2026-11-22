@@ -741,6 +741,144 @@ class BaziAnalyzer:
 
         return geju or ["格局普通，以常规分析为主"]
 
+    # --- 从格判定 ---
+    def analyze_congge(self):
+        """
+        从格判定（v1.3.1）
+
+        从格：命局五行高度集中于某一方，日主弃命从势、顺其旺势而行的特殊格局。
+        与身强身弱的扶抑取用不同，从格成格后喜用神不再「平衡」，而是「顺从」。
+
+        判定依据《子平真诠》从化章、《滴天髓》从象，按五行分布（8 个位置：
+        四柱天干 + 四柱地支本气）划分生扶（比劫+印）与克泄耗（食伤+财+官杀）：
+
+        - 五专旺格（润下/炎上/曲直/从革/稼穑）：日主一行专旺，
+          比劫 >= 4、生扶 >= 7、官杀(克我) == 0
+        - 从旺格：比劫成势，生扶 >= 6、官杀 == 0、比劫 >= 印
+        - 从强格：印比两旺，生扶 >= 6、官杀 == 0、印 > 比劫
+        - 从势格：日主无根，克泄耗 >= 6、生扶 <= 2，克泄耗混杂无单一主导
+        - 从杀格：从势中官杀独旺；从儿格：食伤独旺；从财格：财星独旺
+
+        Returns:
+            dict: {
+                "是否从格": bool,
+                "从格类型": str,   # 五专旺格/从旺格/从强格/从势格/从杀格/从儿格/从财格/非从格
+                "格局": str,       # 具体格局名（如「润下格」）
+                "描述": str,
+                "依据": list[str],
+                "喜用神": list[str],  # 五行元素名
+                "忌神": list[str],
+            }
+        """
+        day_wx = TIANGAN_WUXING[self.day_gan]
+        dist = self.get_wuxing_distribution()  # 8 位置五行分布
+
+        sheng_wo = SHENG_WO[day_wx]   # 印（生我）
+        wo_sheng = WO_SHENG[day_wx]   # 食伤（我生）
+        wo_ke = WO_KE[day_wx]         # 财（我克）
+        ke_wo = KE_WO[day_wx]         # 官杀（克我）
+
+        bijie = dist.get(day_wx, 0)       # 比劫
+        yin = dist.get(sheng_wo, 0)       # 印
+        shishang = dist.get(wo_sheng, 0)  # 食伤
+        cai = dist.get(wo_ke, 0)          # 财
+        guansha = dist.get(ke_wo, 0)      # 官杀
+
+        shengfu = bijie + yin                # 生扶
+        ke_xie_hao = shishang + cai + guansha  # 克泄耗
+
+        _ZHUANWANG = {"木": "曲直格", "火": "炎上格", "土": "稼穑格",
+                      "金": "从革格", "水": "润下格"}
+
+        # 1. 五专旺格：日主一行专旺（比劫成势 + 几乎无克泄耗 + 无官杀）
+        if bijie >= 4 and shengfu >= 7 and guansha == 0:
+            name = _ZHUANWANG.get(day_wx, "专旺格")
+            return {
+                "是否从格": True,
+                "从格类型": "五专旺格",
+                "格局": name,
+                "描述": f"{name}：日主{self.day_gan}({day_wx})一行专旺，顺{day_wx}之势",
+                "依据": [f"{day_wx}(比劫):{bijie}，{sheng_wo}(印):{yin}，生扶{shengfu}/8，官杀{ke_wo}:0"],
+                "喜用神": [day_wx, sheng_wo],
+                "忌神": [wo_sheng, wo_ke, ke_wo],
+            }
+
+        # 2. 从旺/从强格：生扶占绝对优势、无官杀
+        if shengfu >= 6 and guansha == 0:
+            if bijie >= yin:
+                return {
+                    "是否从格": True,
+                    "从格类型": "从旺格",
+                    "格局": "从旺格",
+                    "描述": f"日主{self.day_gan}({day_wx})比劫成势，全局生扶无官杀，从旺而行",
+                    "依据": [f"比劫{day_wx}:{bijie}，印{sheng_wo}:{yin}，生扶{shengfu}/8，官杀{ke_wo}:0"],
+                    "喜用神": [day_wx, sheng_wo],
+                    "忌神": [wo_sheng, wo_ke, ke_wo],
+                }
+            else:
+                return {
+                    "是否从格": True,
+                    "从格类型": "从强格",
+                    "格局": "从强格",
+                    "描述": f"日主{self.day_gan}({day_wx})印比两旺，全局生扶无官杀，从强而行",
+                    "依据": [f"印{sheng_wo}:{yin}，比劫{day_wx}:{bijie}，生扶{shengfu}/8，官杀{ke_wo}:0"],
+                    "喜用神": [day_wx, sheng_wo],
+                    "忌神": [wo_sheng, wo_ke, ke_wo],
+                }
+
+        # 3. 从势/从杀/从儿/从财格：克泄耗占绝对优势、日主无根
+        if ke_xie_hao >= 6 and shengfu <= 2:
+            groups = [
+                (guansha, ke_wo, "从杀格", f"官杀{ke_wo}独旺"),
+                (shishang, wo_sheng, "从儿格", f"食伤{wo_sheng}独旺"),
+                (cai, wo_ke, "从财格", f"财星{wo_ke}独旺"),
+            ]
+            groups.sort(key=lambda x: x[0], reverse=True)
+            top = groups[0]
+            if top[0] >= 3 and top[0] > groups[1][0]:
+                cong_type, cong_name = top[2], top[2]
+                xishen = [wo_ke, ke_wo] if cong_type == "从杀格" else \
+                         ([wo_sheng, wo_ke] if cong_type in ("从儿格", "从财格") else [])
+                return {
+                    "是否从格": True,
+                    "从格类型": cong_type,
+                    "格局": cong_name,
+                    "描述": f"日主{self.day_gan}({day_wx})弱极无根，{top[3]}，{cong_name}成立",
+                    "依据": [
+                        f"生扶{day_wx}+{sheng_wo}:{shengfu}/8，克泄耗:{ke_xie_hao}/8",
+                        f"官杀{ke_wo}:{guansha}，食伤{wo_sheng}:{shishang}，财{wo_ke}:{cai}",
+                    ],
+                    "喜用神": xishen,
+                    "忌神": [day_wx, sheng_wo],
+                }
+            # 克泄耗混杂无单一主导 → 从势格
+            return {
+                "是否从格": True,
+                "从格类型": "从势格",
+                "格局": "从势格",
+                "描述": f"日主{self.day_gan}({day_wx})弱极无根，财官食伤成势，从势而行",
+                "依据": [
+                    f"生扶{day_wx}+{sheng_wo}:{shengfu}/8，克泄耗:{ke_xie_hao}/8",
+                    f"官杀{ke_wo}:{guansha}，食伤{wo_sheng}:{shishang}，财{wo_ke}:{cai}",
+                ],
+                "喜用神": [wo_sheng, wo_ke, ke_wo],
+                "忌神": [day_wx, sheng_wo],
+            }
+
+        # 4. 非从格
+        return {
+            "是否从格": False,
+            "从格类型": "非从格",
+            "格局": "非从格",
+            "描述": "日主有根有生扶，或生扶与克泄耗力量均衡，按扶抑取用",
+            "依据": [
+                f"生扶{day_wx}+{sheng_wo}:{shengfu}/8，克泄耗:{ke_xie_hao}/8",
+                f"官杀{ke_wo}:{guansha}，食伤{wo_sheng}:{shishang}，财{wo_ke}:{cai}",
+            ],
+            "喜用神": [],
+            "忌神": [],
+        }
+
     # --- 性格分析 ---
     def analyze_xingge(self, wangshuai, xiyong):
         """
@@ -1845,6 +1983,7 @@ def _to_dict(self):
         },
         "格局分析": {
             "格局": self.analyze_geju(),
+            "从格判定": self.analyze_congge(),
             "喜用神": xiyong["xishen"],
             "忌神": xiyong["jishen"],
             "策略": xiyong["strategy"],

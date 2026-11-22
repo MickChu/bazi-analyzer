@@ -842,6 +842,120 @@ def test_dayun_dizhi_mod_fix():
     print("✅ test_dayun_dizhi_mod_fix: 逆排大运地支回环正确")
 
 
+def _mk(day_gan, day_zhi, year, month, hour, yuejian):
+    """构造命盘字典辅助函数（供从格测试使用）"""
+    return {"day": (day_gan, day_zhi), "year": year, "month": month,
+            "hour": hour, "yuejian": yuejian}
+
+
+def test_analyze_congge_zhuanwang():
+    """测试：五专旺格（润下/炎上/曲直/从革/稼穑）"""
+    cases = [
+        ("壬", "子", "润下格"),   # 水专旺
+        ("丙", "午", "炎上格"),   # 火专旺
+        ("甲", "寅", "曲直格"),   # 木专旺
+        ("庚", "申", "从革格"),   # 金专旺
+        ("戊", "戌", "稼穑格"),   # 土专旺
+    ]
+    for gan, zhi, expected in cases:
+        wx = {"壬": "水", "丙": "火", "甲": "木", "庚": "金", "戊": "土"}[gan]
+        # 全盘同一五行：四柱干支皆为该行
+        # 用该行的比劫地支即可（本气同五行）
+        sizhu = _mk(gan, zhi, (gan, zhi), (gan, zhi), (gan, zhi), zhi)
+        r = BaziAnalyzer(sizhu).analyze_congge()
+        assert r["是否从格"] is True, f"{gan} 应成专旺格"
+        assert r["格局"] == expected, f"{gan}({wx}) 应判为 {expected}，实际 {r['格局']}"
+    print("✅ test_analyze_congge_zhuanwang: 五专旺格判定正确")
+
+
+def test_analyze_congge_congwang():
+    """测试：从旺格（比劫成势、无官杀）"""
+    # 甲木日主：三柱木 + 一柱火（食伤），无金（官杀）
+    sizhu = _mk("甲", "寅", ("甲", "寅"), ("丙", "午"), ("甲", "寅"), "寅")
+    r = BaziAnalyzer(sizhu).analyze_congge()
+    assert r["是否从格"] is True
+    assert r["格局"] == "从旺格"
+    assert set(r["喜用神"]) == {"木", "水"}
+    print("✅ test_analyze_congge_congwang: 从旺格判定正确")
+
+
+def test_analyze_congge_congqiang():
+    """测试：从强格（印比两旺、印重于比劫）"""
+    # 甲木日主：印（水）重于比劫（木）
+    sizhu = _mk("甲", "寅", ("壬", "子"), ("壬", "子"), ("壬", "子"), "子")
+    r = BaziAnalyzer(sizhu).analyze_congge()
+    assert r["是否从格"] is True
+    assert r["格局"] == "从强格"
+    print("✅ test_analyze_congge_congqiang: 从强格判定正确")
+
+
+def test_analyze_congge_congsha():
+    """测试：从杀格（官杀独旺）"""
+    # 甲木日主：满盘金（官杀）
+    sizhu = _mk("甲", "寅", ("庚", "申"), ("庚", "申"), ("庚", "申"), "申")
+    r = BaziAnalyzer(sizhu).analyze_congge()
+    assert r["是否从格"] is True
+    assert r["格局"] == "从杀格"
+    assert set(r["喜用神"]) == {"土", "金"}  # 财生官杀
+    print("✅ test_analyze_congge_congsha: 从杀格判定正确")
+
+
+def test_analyze_congge_conger():
+    """测试：从儿格（食伤独旺）"""
+    # 甲木日主：满盘火（食伤）
+    sizhu = _mk("甲", "寅", ("丙", "午"), ("丙", "午"), ("丙", "午"), "午")
+    r = BaziAnalyzer(sizhu).analyze_congge()
+    assert r["是否从格"] is True
+    assert r["格局"] == "从儿格"
+    assert set(r["喜用神"]) == {"火", "土"}  # 食伤生财
+    print("✅ test_analyze_congge_conger: 从儿格判定正确")
+
+
+def test_analyze_congge_congcai():
+    """测试：从财格（财星独旺）"""
+    # 甲木日主：满盘土（财）
+    sizhu = _mk("甲", "寅", ("戊", "戌"), ("戊", "戌"), ("戊", "戌"), "戌")
+    r = BaziAnalyzer(sizhu).analyze_congge()
+    assert r["是否从格"] is True
+    assert r["格局"] == "从财格"
+    assert set(r["喜用神"]) == {"火", "土"}
+    print("✅ test_analyze_congge_congcai: 从财格判定正确")
+
+
+def test_analyze_congge_congshi():
+    """测试：从势格（财官食伤混杂、无单一主导）"""
+    # 甲木日主：金火土各半，混杂无主导
+    sizhu = _mk("甲", "寅", ("庚", "申"), ("丙", "午"), ("戊", "戌"), "申")
+    r = BaziAnalyzer(sizhu).analyze_congge()
+    assert r["是否从格"] is True
+    assert r["格局"] == "从势格"
+    print("✅ test_analyze_congge_congshi: 从势格判定正确")
+
+
+def test_analyze_congge_normal():
+    """测试：非从格（正常命局按扶抑取用）"""
+    calc = BaziCalculator()
+    sz = calc.calculate_sizhu(1990, 6, 15, 12, "男")
+    r = BaziAnalyzer(sz).analyze_congge()
+    assert r["是否从格"] is False
+    assert r["格局"] == "非从格"
+    assert r["从格类型"] == "非从格"
+    print("✅ test_analyze_congge_normal: 非从格判定正确")
+
+
+def test_to_dict_with_congge():
+    """测试：to_dict() 集成从格判定字段"""
+    calc = BaziCalculator()
+    sz = calc.calculate_sizhu(1990, 6, 15, 12, "男")
+    d = BaziAnalyzer(sz).to_dict()
+    assert "从格判定" in d["格局分析"], "to_dict 格局分析缺少从格判定"
+    cg = d["格局分析"]["从格判定"]
+    assert "是否从格" in cg
+    assert "格局" in cg
+    assert "喜用神" in cg
+    print("✅ test_to_dict_with_congge: to_dict 已集成从格判定")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("bazi_engine.py 单元测试 — v1.1.0 新增功能")
@@ -894,6 +1008,16 @@ if __name__ == "__main__":
         test_calculate_qiyun_age,
         test_dayun_uses_precise_qiyun,
         test_dayun_dizhi_mod_fix,
+        # v1.3.1 从格判定
+        test_analyze_congge_zhuanwang,
+        test_analyze_congge_congwang,
+        test_analyze_congge_congqiang,
+        test_analyze_congge_congsha,
+        test_analyze_congge_conger,
+        test_analyze_congge_congcai,
+        test_analyze_congge_congshi,
+        test_analyze_congge_normal,
+        test_to_dict_with_congge,
     ]
 
     passed = 0
