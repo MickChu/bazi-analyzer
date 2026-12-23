@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bazi_engine import (
     BaziCalculator, BaziAnalyzer, ShenshaCalculator,
     NAYIN, NAYIN_WUXING, XUNKONG,
-    TIANGAN, DIZHI,
+    TIANGAN, DIZHI, TIANGAN_WUXING,
 )
 
 
@@ -956,6 +956,113 @@ def test_to_dict_with_congge():
     print("✅ test_to_dict_with_congge: to_dict 已集成从格判定")
 
 
+# ============================================================
+# v1.3.2 调候用神 + 流年深度分析 测试
+# ============================================================
+
+def test_get_tiaohou_yongsh():
+    """测试：get_tiaohou_yongsh() 调候用神查表（日干×月令）"""
+    cases = [
+        ("甲", "寅", ["丙", "癸"]),        # 春初甲木，寒木向阳
+        ("乙", "巳", ["癸"]),               # 孟夏乙木，喜水润泽
+        ("庚", "巳", ["壬", "丙"]),          # 孟夏庚金，火旺喜壬水丙火
+        ("壬", "子", ["戊", "丙"]),          # 仲冬壬水，寒水喜戊土丙火
+        ("戊", "辰", ["甲", "丙", "癸"]),     # 季春戊土，疏土暖土润土
+    ]
+    for gan, yuejian, expected in cases:
+        sizhu = _mk(gan, yuejian, (gan, yuejian), (gan, yuejian), (gan, yuejian), yuejian)
+        r = BaziAnalyzer(sizhu).get_tiaohou_yongsh()
+        assert r["日干"] == gan
+        assert r["月令"] == yuejian
+        assert r["调候用神"] == expected, \
+            f"{gan}日{yuejian}月 应为 {expected}，实际 {r['调候用神']}"
+        assert set(r["调候五行"]) == set(TIANGAN_WUXING[g] for g in expected)
+    print("✅ test_get_tiaohou_yongsh: 调候用神查表正确")
+
+
+def test_tiaohou_table_complete():
+    """测试：调候用神表完整覆盖 10 天干 × 12 月令"""
+    for gan in TIANGAN:
+        for zhi in DIZHI:
+            sizhu = _mk(gan, zhi, (gan, zhi), (gan, zhi), (gan, zhi), zhi)
+            r = BaziAnalyzer(sizhu).get_tiaohou_yongsh()
+            assert r["调候用神"], f"缺少 {gan}日 {zhi}月 的调候用神"
+            for g in r["调候用神"]:
+                assert g in TIANGAN, f"{gan}日{zhi}月 调候用神含非法天干 {g}"
+    print("✅ test_tiaohou_table_complete: 10×12 调候表完整覆盖")
+
+
+def test_analyze_liunian_deep():
+    """测试：analyze_liunian_deep() 深度流年分析结构"""
+    calc = BaziCalculator()
+    sz = calc.calculate_sizhu(1990, 6, 15, 12, "男")
+    az = BaziAnalyzer(sz)
+
+    r = az.analyze_liunian_deep(2026)
+    assert r["年份"] == 2026
+    assert r["干支"] == "丙午"
+    assert r["天干"]["十神"] == "正官"  # 丙火克辛金 → 正官
+    assert isinstance(r["天干"]["作用"], list) and len(r["天干"]["作用"]) >= 1
+    assert isinstance(r["地支"]["作用"], list)
+    assert isinstance(r["岁运并临"], bool)
+    assert isinstance(r["天克地冲"], list)
+    assert r["综合断语"]
+    print("✅ test_analyze_liunian_deep: 深度流年分析结构正确")
+
+
+def test_analyze_liunian_deep_tianke_dichong():
+    """测试：天克地冲判定（流年天干克日干 + 流年地支冲日支）"""
+    calc = BaziCalculator()
+    sz = calc.calculate_sizhu(1990, 6, 15, 12, "男")  # 辛未日
+    az = BaziAnalyzer(sz)
+    # 1997 丁丑：丁火克辛金（天克），丑冲未（地冲）→ 天克地冲日柱
+    r = az.analyze_liunian_deep(1997)
+    assert r["干支"] == "丁丑"
+    assert "日柱" in r["天克地冲"], \
+        f"1997丁丑应天克地冲日柱，实际 {r['天克地冲']}"
+    print("✅ test_analyze_liunian_deep_tianke_dichong: 天克地冲判定正确")
+
+
+def test_analyze_liunian_deep_suiyunbinglin():
+    """测试：岁运并临判定（流年干支 == 大运干支）"""
+    data = _mk("甲", "子", ("甲", "子"), ("丙", "午"), ("甲", "子"), "子")
+    data["birth_year"] = 1970
+    data["dayun"] = [{"ganzhi": "庚午", "start_age": 20, "end_age": 29}]
+    # 1990 庚午年，虚岁 1990-1970+1=21，正处庚午大运 → 岁运并临
+    r = BaziAnalyzer(data).analyze_liunian_deep(1990)
+    assert r["干支"] == "庚午"
+    assert r["岁运并临"] is True
+    print("✅ test_analyze_liunian_deep_suiyunbinglin: 岁运并临判定正确")
+
+
+def test_get_comprehensive_yongsh():
+    """测试：get_comprehensive_yongsh() 调候+扶抑 综合用神推荐"""
+    calc = BaziCalculator()
+    sz = calc.calculate_sizhu(1990, 6, 15, 12, "男")
+    r = BaziAnalyzer(sz).get_comprehensive_yongsh()
+    assert "扶抑用神" in r and "调候用神" in r
+    assert "综合用神" in r and isinstance(r["综合用神"], list)
+    assert "综合忌神" in r and "取用原则" in r and "说明" in r
+    # 非从格命局：综合用神应包含扶抑用神
+    for wx in r["扶抑用神"]["xishen"]:
+        assert wx in r["综合用神"], f"综合用神应包含扶抑用神 {wx}"
+    print("✅ test_get_comprehensive_yongsh: 综合用神推荐正确")
+
+
+def test_to_dict_with_tiaohou_liunian_deep():
+    """测试：to_dict() 集成调候用神/综合用神/流年深度分析"""
+    calc = BaziCalculator()
+    sz = calc.calculate_sizhu(1990, 6, 15, 12, "男")
+    d = BaziAnalyzer(sz).to_dict()
+    assert "调候用神" in d["格局分析"], "格局分析缺少调候用神"
+    assert "综合用神" in d["格局分析"], "格局分析缺少综合用神"
+    assert "调候用神" in d["格局分析"]["综合用神"]
+    assert "流年深度分析" in d, "to_dict 缺少流年深度分析"
+    deep = d["流年深度分析"]
+    assert "天克地冲" in deep and "岁运并临" in deep
+    print("✅ test_to_dict_with_tiaohou_liunian_deep: to_dict 已集成新功能")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("bazi_engine.py 单元测试 — v1.1.0 新增功能")
@@ -1018,6 +1125,14 @@ if __name__ == "__main__":
         test_analyze_congge_congshi,
         test_analyze_congge_normal,
         test_to_dict_with_congge,
+        # v1.3.2 调候用神 + 流年深度分析
+        test_get_tiaohou_yongsh,
+        test_tiaohou_table_complete,
+        test_analyze_liunian_deep,
+        test_analyze_liunian_deep_tianke_dichong,
+        test_analyze_liunian_deep_suiyunbinglin,
+        test_get_comprehensive_yongsh,
+        test_to_dict_with_tiaohou_liunian_deep,
     ]
 
     passed = 0

@@ -4,6 +4,38 @@
 
 ---
 
+## v1.3.2 — 调候用神 + 流年深度分析 (2026-12-23)
+
+### 新增
+
+- **`bazi_engine.py`** 新增 `BaziAnalyzer.get_tiaohou_yongsh()` 《穷通宝鉴》调候用神查表：
+  - 内置「日干 × 月令」10×12 调候用神表 `_TIAOHOU`（余春台本/梁湘润整理）
+  - 返回 `日干 / 月令 / 调候用神（具体天干）/ 调候五行（去重）/ 说明`
+  - 附各月令气候说明 `_TIAOHOU_SEASON`（寒湿喜暖燥、热燥喜寒湿）
+- **`bazi_engine.py`** 新增 `BaziAnalyzer.analyze_liunian_deep(year)` 深度流年分析：
+  - **天干作用**：流年天干对日主十神 + 与命局四干/大运天干的五合、相克
+  - **地支作用**：流年地支与命局四支/大运地支的六合、六冲、相刑、相害、伏吟
+  - **岁运并临**：流年干支与大运干支相同（主重大变化）
+  - **天克地冲**：流年天干克某柱天干且流年地支冲该柱地支（尤以日柱为甚）
+  - 综合断语：结合喜用神/忌神判定岁运吉凶
+  - 新增天干五合 `TIANGAN_WUHE`、地支相刑 `DIZHI_XING`、地支相害 `DIZHI_HAI` 常量
+- **`bazi_engine.py`** 新增 `BaziAnalyzer.get_comprehensive_yongsh()` 调候+扶抑综合用神推荐：
+  - 普通命局：综合用神 = 扶抑用神 ∪ 调候五行（去重）；从格命局：以顺从旺势为第一要义
+  - 返回 `扶抑用神 / 调候用神 / 综合用神 / 综合忌神 / 取用原则 / 说明`
+- **`bazi_engine.py`** `to_dict()` 格局分析段新增「调候用神」「综合用神」字段，顶层新增「流年深度分析」字段；`to_json()` 同步继承
+
+### 测试
+
+- 新增 `test_get_tiaohou_yongsh`、`test_tiaohou_table_complete`、`test_analyze_liunian_deep`、`test_analyze_liunian_deep_tianke_dichong`、`test_analyze_liunian_deep_suiyunbinglin`、`test_get_comprehensive_yongsh`、`test_to_dict_with_tiaohou_liunian_deep` 共 7 项。测试总计 55 项全部通过。
+
+### 依据
+
+- 《穷通宝鉴》（余春台本 / 梁湘润《子平教材》整理）：调候用神以月令气候为纲，寒湿喜暖燥、热燥喜寒湿，逐月取用
+- 《三命通会》论岁运、《渊海子平》论太岁：岁运并临主重大变化，天克地冲主剧烈变动
+- 天干五合（甲己合土、乙庚合金、丙辛合水、丁壬合木、戊癸合火）；地支六冲/六合/相刑/相害/伏吟
+
+---
+
 ## v1.3.1 — 从格判定 (2026-11-23)
 
 ### 新增

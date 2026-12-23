@@ -1987,12 +1987,15 @@ def _to_dict(self):
             "喜用神": xiyong["xishen"],
             "忌神": xiyong["jishen"],
             "策略": xiyong["strategy"],
+            "调候用神": self.get_tiaohou_yongsh(),
+            "综合用神": self.get_comprehensive_yongsh(),
         },
         "神煞": self.get_shensha(),
         "大运": self.data.get("dayun", []),
         "大运方向": self.data.get("dayun_direction", "未知"),
         "起运": self.data.get("qiyun", {}),
         "流年概览": self.get_liunian_overview(),
+        "流年深度分析": self.analyze_liunian_deep(datetime.now().year),
     }
 
     # 填充天干十神
@@ -2244,6 +2247,403 @@ def _get_shensha(self):
     }
 
 
+# ============================================================
+# v1.3.2 调候用神 + 流年深度分析 扩展
+# ============================================================
+
+# 天干五合（甲己合土、乙庚合金、丙辛合水、丁壬合木、戊癸合火）
+TIANGAN_WUHE = {
+    ("甲", "己"): "土", ("乙", "庚"): "金", ("丙", "辛"): "水",
+    ("丁", "壬"): "木", ("戊", "癸"): "火",
+}
+
+# 地支相刑（寅巳申三刑、丑戌未三刑、子卯相刑）
+DIZHI_XING = [
+    ("寅", "巳"), ("巳", "申"), ("寅", "申"),
+    ("丑", "戌"), ("戌", "未"), ("丑", "未"),
+    ("子", "卯"),
+]
+
+# 地支相害（六害）
+DIZHI_HAI = [
+    ("子", "未"), ("丑", "午"), ("寅", "巳"),
+    ("卯", "辰"), ("申", "亥"), ("酉", "戌"),
+]
+
+# 《穷通宝鉴》调候用神表：日干 × 月令 → 具体天干用神
+# 依据：余春台《穷通宝鉴》/ 梁湘润《子平教材》整理之调候用神表，
+# 以月令气候为纲（寒湿喜暖燥、热燥喜寒湿），各日干逐月取用。
+_TIAOHOU = {
+    # 甲木：春喜庚丁、夏喜癸丁庚、秋喜庚丁、冬喜丁丙庚
+    "甲": {
+        "寅": ["丙", "癸"], "卯": ["庚", "丁"], "辰": ["庚", "丁", "壬"],
+        "巳": ["癸", "丁", "庚"], "午": ["癸", "丁", "庚"], "未": ["癸", "丁", "庚"],
+        "申": ["庚", "丁", "壬"], "酉": ["庚", "丁", "丙"], "戌": ["庚", "甲", "丁"],
+        "亥": ["庚", "丁"], "子": ["丁", "庚"], "丑": ["丁", "丙", "庚"],
+    },
+    # 乙木：春喜丙癸、夏喜癸丙、秋喜丙癸、冬喜丙戊
+    "乙": {
+        "寅": ["丙", "癸"], "卯": ["丙", "癸"], "辰": ["癸", "丙"],
+        "巳": ["癸"], "午": ["癸", "丙"], "未": ["癸", "丙"],
+        "申": ["丙", "癸"], "酉": ["癸", "丙"], "戌": ["癸", "辛"],
+        "亥": ["丙", "戊"], "子": ["丙", "戊"], "丑": ["丙", "戊"],
+    },
+    # 丙火：春喜壬庚、夏喜壬庚、秋喜壬戊、冬喜甲戊庚
+    "丙": {
+        "寅": ["壬", "庚"], "卯": ["壬", "己"], "辰": ["壬", "甲"],
+        "巳": ["壬", "庚"], "午": ["壬", "庚"], "未": ["壬", "庚"],
+        "申": ["壬", "戊"], "酉": ["壬", "癸"], "戌": ["甲", "壬"],
+        "亥": ["甲", "戊", "庚"], "子": ["壬", "戊"], "丑": ["壬", "甲"],
+    },
+    # 丁火：四季喜甲庚（甲木引丁、庚金劈甲）
+    "丁": {
+        "寅": ["甲", "庚"], "卯": ["甲", "庚"], "辰": ["甲", "庚"],
+        "巳": ["甲", "庚"], "午": ["壬", "庚", "癸"], "未": ["甲", "壬", "庚"],
+        "申": ["甲", "庚"], "酉": ["甲", "庚"], "戌": ["甲", "庚"],
+        "亥": ["甲", "庚"], "子": ["甲", "庚"], "丑": ["甲", "庚"],
+    },
+    # 戊土：四季喜甲丙癸（甲木疏土、丙火暖土、癸水润土）
+    "戊": {
+        "寅": ["丙", "甲", "癸"], "卯": ["丙", "甲", "癸"], "辰": ["甲", "丙", "癸"],
+        "巳": ["甲", "丙", "癸"], "午": ["壬", "甲", "丙"], "未": ["癸", "丙", "甲"],
+        "申": ["丙", "癸", "甲"], "酉": ["丙", "癸"], "戌": ["甲", "丙", "癸"],
+        "亥": ["甲", "丙"], "子": ["丙", "甲"], "丑": ["丙", "甲"],
+    },
+    # 己土：四季喜丙甲癸（冬喜丙火）
+    "己": {
+        "寅": ["丙", "甲"], "卯": ["甲", "癸"], "辰": ["丙", "癸"],
+        "巳": ["癸", "丙"], "午": ["癸", "丙"], "未": ["癸", "丙"],
+        "申": ["丙", "癸"], "酉": ["丙", "癸"], "戌": ["甲", "丙", "癸"],
+        "亥": ["丙", "甲"], "子": ["丙", "甲"], "丑": ["丙", "甲"],
+    },
+    # 庚金：春喜丙丁、夏喜壬丙、秋喜丁甲丙、冬喜丁丙
+    "庚": {
+        "寅": ["丙", "丁", "甲"], "卯": ["丁", "甲"], "辰": ["甲", "丁", "壬"],
+        "巳": ["壬", "丙"], "午": ["壬", "癸"], "未": ["丁", "甲"],
+        "申": ["丁", "甲"], "酉": ["丁", "甲", "丙"], "戌": ["甲", "壬"],
+        "亥": ["丁", "丙"], "子": ["丁", "甲"], "丑": ["丙", "丁", "甲"],
+    },
+    # 辛金：春喜己壬、夏喜壬甲癸、秋喜壬甲、冬喜丙壬
+    "辛": {
+        "寅": ["己", "壬"], "卯": ["壬", "甲"], "辰": ["壬", "甲"],
+        "巳": ["壬", "甲", "癸"], "午": ["壬", "己", "癸"], "未": ["壬", "庚"],
+        "申": ["壬", "甲"], "酉": ["壬", "甲"], "戌": ["壬", "甲"],
+        "亥": ["壬", "丙"], "子": ["丙", "壬"], "丑": ["丙", "壬"],
+    },
+    # 壬水：春喜庚丙、夏喜辛庚、秋喜戊丁、冬喜戊丙
+    "壬": {
+        "寅": ["庚", "丙"], "卯": ["戊", "辛"], "辰": ["甲", "庚"],
+        "巳": ["辛", "庚"], "午": ["癸", "庚"], "未": ["辛", "甲"],
+        "申": ["戊", "丁"], "酉": ["甲", "庚"], "戌": ["甲", "丙"],
+        "亥": ["戊", "丙"], "子": ["戊", "丙"], "丑": ["丙", "甲"],
+    },
+    # 癸水：春喜辛丙、夏喜辛庚、秋喜丁辛、冬喜丙辛
+    "癸": {
+        "寅": ["辛", "丙"], "卯": ["庚", "辛"], "辰": ["辛", "甲"],
+        "巳": ["辛"], "午": ["庚", "壬"], "未": ["庚", "辛"],
+        "申": ["丁"], "酉": ["辛", "丙"], "戌": ["辛", "甲"],
+        "亥": ["庚", "辛"], "子": ["丙", "辛"], "丑": ["丙", "辛"],
+    },
+}
+
+# 各月令调候气候说明（《穷通宝鉴》论四时气候）
+_TIAOHOU_SEASON = {
+    "寅": "春初余寒未尽，木方生，喜火暖、水润",
+    "卯": "仲春木旺，喜金制木、火泄秀",
+    "辰": "季春土旺，木渐衰，喜金制木、水润土",
+    "巳": "孟夏火旺，喜水济火、金发水源",
+    "午": "仲夏火极旺，喜水润泽、金发水源",
+    "未": "季夏土旺火炎，喜水润土、金生水",
+    "申": "孟秋金旺，喜火炼金",
+    "酉": "仲秋金极旺，喜火炼金、水泄秀",
+    "戌": "季秋土旺，喜火暖土、木疏土",
+    "亥": "孟冬水旺寒，喜火暖局、土制水",
+    "子": "仲冬水极旺寒，喜火暖局、土堤防",
+    "丑": "季冬土旺寒湿，喜火暖土、木疏土",
+}
+
+
+def _wuhe_pair(a, b):
+    """返回 a、b 两天干的五合化气五行，无合返回 None"""
+    for (x, y), wx in TIANGAN_WUHE.items():
+        if (a == x and b == y) or (a == y and b == x):
+            return wx
+    return None
+
+
+def _gan_ke_gan(a, b):
+    """天干 a 是否克天干 b（按五行相克）"""
+    return WO_KE.get(TIANGAN_WUXING[a]) == TIANGAN_WUXING[b]
+
+
+def _tian_gan_ke(a, b):
+    """返回 a、b 两天干相克描述（如 '甲克戊'），无克返回 None"""
+    if _gan_ke_gan(a, b):
+        return f"{a}克{b}"
+    if _gan_ke_gan(b, a):
+        return f"{b}克{a}"
+    return None
+
+
+def _zhi_relation_list(z1, z2):
+    """返回 z1、z2 两地支的关系列表（六合/六冲/相刑/相害/伏吟）"""
+    rel = []
+    if z1 == z2:
+        rel.append("伏吟")
+    pair = (z1, z2) if z1 <= z2 else (z2, z1)
+    if pair in LIUHE:
+        rel.append("六合")
+    if (z1, z2) in LIUCHONG or (z2, z1) in LIUCHONG:
+        rel.append("六冲")
+    for (x, y) in DIZHI_XING:
+        if (z1 == x and z2 == y) or (z1 == y and z2 == x):
+            rel.append("相刑")
+            break
+    for (x, y) in DIZHI_HAI:
+        if (z1 == x and z2 == y) or (z1 == y and z2 == x):
+            rel.append("相害")
+            break
+    return rel
+
+
+def _get_current_dayun(self, year):
+    """根据目标流年返回当前所处大运（无出生信息时返回 None）"""
+    dayun = self.data.get("dayun", [])
+    birth_year = self.data.get("birth_year")
+    if not dayun:
+        return None
+    if birth_year:
+        virtual_age = year - birth_year + 1
+        for dy in dayun:
+            if dy["start_age"] <= virtual_age <= dy["end_age"]:
+                return dy
+    return None
+
+
+def _liunian_deep_verdict(self, gan_wx, zhi_wx, shishen, sui_yun_binglin,
+                          tian_ke_di_chong, dayun):
+    """生成深度流年综合断语"""
+    congge = self.analyze_congge()
+    if congge["是否从格"]:
+        xishen = congge["喜用神"]
+        jishen = congge["忌神"]
+    else:
+        wangshuai = self.analyze_wangshuai()
+        xiyong = self.determine_xiyong(wangshuai)
+        xishen = xiyong["xishen"]
+        jishen = xiyong["jishen"]
+
+    parts = []
+    if sui_yun_binglin:
+        parts.append("岁运并临，该年变化剧烈，宜谨慎行事")
+    if tian_ke_di_chong:
+        parts.append(f"天克地冲{('、'.join(tian_ke_di_chong))}，防重大变动（尤以日柱为甚）")
+
+    gan_xi = "喜用" if gan_wx in xishen else ("忌神" if gan_wx in jishen else "平")
+    zhi_xi = "喜用" if zhi_wx in xishen else ("忌神" if zhi_wx in jishen else "平")
+    parts.append(f"流年天干{gan_wx}为{gan_xi}，地支{zhi_wx}为{zhi_xi}")
+
+    if not (sui_yun_binglin or tian_ke_di_chong):
+        if gan_xi == "喜用" and zhi_xi == "喜用":
+            parts.append("岁运皆喜，流年顺遂，可积极进取")
+        elif gan_xi == "忌神" or zhi_xi == "忌神":
+            parts.append("岁运带忌，宜守不宜攻")
+    return "；".join(parts)
+
+
+def _get_tiaohou_yongsh(self):
+    """
+    《穷通宝鉴》调候用神查表（v1.3.2）
+
+    调候用神：以月令气候为纲，寒湿喜暖燥、热燥喜寒湿，
+    在扶抑用神之外，据「日干 × 月令」查表取具体天干用神。
+
+    依据：《穷通宝鉴》（余春台本/梁湘润整理）调候用神表。
+
+    Returns:
+        dict: {日干, 月令, 调候用神, 调候五行, 说明}
+    """
+    day_gan = self.day_gan
+    yuejian = self.data.get("yuejian", "")
+
+    gan_list = _TIAOHOU.get(day_gan, {}).get(yuejian, [])
+
+    wuxing_list = []
+    for g in gan_list:
+        wx = TIANGAN_WUXING.get(g)
+        if wx and wx not in wuxing_list:
+            wuxing_list.append(wx)
+
+    season = _TIAOHOU_SEASON.get(yuejian, "月令气候不明")
+
+    if gan_list:
+        note = (f"{day_gan}日主生于{yuejian}月（{season}），"
+                f"调候用神为{''.join(gan_list)}"
+                f"（五行{'、'.join(wuxing_list)}）")
+    else:
+        note = f"{day_gan}日主生于{yuejian}月，无特定调候用神"
+
+    return {
+        "日干": day_gan,
+        "月令": yuejian,
+        "调候用神": gan_list,
+        "调候五行": wuxing_list,
+        "说明": note,
+    }
+
+
+def _analyze_liunian_deep(self, year):
+    """
+    深度流年分析（v1.3.2）
+
+    在流年概览（analyze_liunian）基础上，增加：
+    - 天干作用：流年天干对日主十神 + 与命局四干/大运天干的五合、相克
+    - 地支作用：流年地支与命局四支/大运地支的冲、合、刑、害、伏吟
+    - 岁运并临：流年干支与大运干支相同
+    - 天克地冲：流年天干克某柱天干，且流年地支冲该柱地支
+
+    依据：《三命通会》论岁运、《渊海子平》论太岁——岁运并临主重大变化，
+    天克地冲主剧烈变动（尤以日柱为甚）。
+
+    Args:
+        year: 目标流年（公历年份，如 2026）
+
+    Returns:
+        dict: 深度流年分析
+    """
+    year_gz = BaziCalculator().get_year_ganzhi(year)
+    gan, zhi = year_gz[0], year_gz[1]
+    gan_wx = TIANGAN_WUXING.get(gan, "?")
+    zhi_wx = DIZHI_WUXING.get(zhi, "?")
+
+    shishen = get_shishen(self.day_gan, gan) if self.day_gan else "—"
+    dayun = _get_current_dayun(self, year)
+    birth_year = self.data.get("birth_year")
+    virtual_age = (year - birth_year + 1) if birth_year else None
+
+    # ---- 天干作用 ----
+    tian_actions = [f"流年天干{gan}({gan_wx})为日主{self.day_gan}之{shishen}"]
+
+    pillar_gans = [
+        ("年干", self.data["year"][0] if self.data.get("year") else ""),
+        ("月干", self.data["month"][0] if self.data.get("month") else ""),
+        ("时干", self.data["hour"][0] if self.data.get("hour") else ""),
+    ]
+    for label, pg in pillar_gans:
+        if not pg:
+            continue
+        he = _wuhe_pair(gan, pg)
+        if he:
+            tian_actions.append(f"流年天干{gan}与{label}{pg}五合化{he}")
+        else:
+            ke = _tian_gan_ke(gan, pg)
+            if ke:
+                tian_actions.append(f"流年天干{ke}（{label}{pg}）")
+
+    if dayun and dayun.get("ganzhi"):
+        dy_gan = dayun["ganzhi"][0]
+        he = _wuhe_pair(gan, dy_gan)
+        if he:
+            tian_actions.append(f"流年天干{gan}与大运天干{dy_gan}五合化{he}")
+        ke = _tian_gan_ke(gan, dy_gan)
+        if ke:
+            tian_actions.append(f"流年天干{ke}（大运天干{dy_gan}）")
+
+    # ---- 地支作用 ----
+    di_actions = []
+    pillar_zhi = [
+        ("年支", self.data["year"][1] if self.data.get("year") else ""),
+        ("月支", self.data["month"][1] if self.data.get("month") else ""),
+        ("日支", self.day_zhi),
+        ("时支", self.data["hour"][1] if self.data.get("hour") else ""),
+    ]
+    for label, pz in pillar_zhi:
+        if not pz:
+            continue
+        for r in _zhi_relation_list(zhi, pz):
+            di_actions.append(f"流年地支{zhi}与{label}{pz}{r}")
+
+    if dayun and dayun.get("ganzhi"):
+        dy_zhi = dayun["ganzhi"][1]
+        for r in _zhi_relation_list(zhi, dy_zhi):
+            di_actions.append(f"流年地支{zhi}与大运地支{dy_zhi}{r}")
+
+    # ---- 岁运并临 ----
+    sui_yun_binglin = bool(dayun and dayun.get("ganzhi") == year_gz)
+
+    # ---- 天克地冲 ----
+    tian_ke_di_chong = []
+    pillars = [
+        ("年柱", self.data.get("year", "")),
+        ("月柱", self.data.get("month", "")),
+        ("日柱", self.data.get("day", "")),
+        ("时柱", self.data.get("hour", "")),
+    ]
+    for label, gz in pillars:
+        if not gz:
+            continue
+        pg, pz = gz[0], gz[1]
+        tian_ke = _gan_ke_gan(gan, pg)
+        di_chong = (zhi, pz) in LIUCHONG or (pz, zhi) in LIUCHONG
+        if tian_ke and di_chong:
+            tian_ke_di_chong.append(label)
+
+    verdict = _liunian_deep_verdict(self, gan_wx, zhi_wx, shishen,
+                                    sui_yun_binglin, tian_ke_di_chong, dayun)
+
+    return {
+        "年份": year,
+        "干支": year_gz,
+        "虚岁": virtual_age if virtual_age is not None else "—",
+        "天干": {"五行": gan_wx, "十神": shishen, "作用": tian_actions},
+        "地支": {"五行": zhi_wx, "作用": di_actions},
+        "岁运并临": sui_yun_binglin,
+        "天克地冲": tian_ke_di_chong,
+        "综合断语": verdict,
+    }
+
+
+def _get_comprehensive_yongsh(self):
+    """
+    调候 + 扶抑 综合用神推荐（v1.3.2）
+
+    扶抑用神依据日主旺衰（身强宜克泄耗、身弱宜生扶），
+    调候用神依据《穷通宝鉴》月令气候（寒湿喜暖燥、热燥喜寒湿）。
+    普通命局综合两者取用；从格命局以顺从旺势为第一要义，调候退居其次。
+
+    Returns:
+        dict: {扶抑用神, 调候用神, 综合用神, 综合忌神, 取用原则, 说明}
+    """
+    wangshuai = self.analyze_wangshuai()
+    fuyi = self.determine_xiyong(wangshuai)
+    tiaohou = self.get_tiaohou_yongsh()
+    congge = self.analyze_congge()
+
+    if congge["是否从格"]:
+        xishen = list(congge["喜用神"])
+        jishen = list(congge["忌神"])
+        note = (f"从格（{congge['格局']}）：以顺从旺势为第一要义，"
+                f"调候（{''.join(tiaohou['调候用神']) or '无'}）退居次要")
+        principle = "从格顺势"
+    else:
+        xishen = []
+        for wx in list(fuyi["xishen"]) + tiaohou["调候五行"]:
+            if wx not in xishen:
+                xishen.append(wx)
+        jishen = list(fuyi["jishen"])
+        note = f"扶抑（{fuyi['strategy']}）与调候（{tiaohou['说明']}）综合取用"
+        principle = "扶抑+调候"
+
+    return {
+        "扶抑用神": fuyi,
+        "调候用神": tiaohou,
+        "综合用神": xishen,
+        "综合忌神": jishen,
+        "取用原则": principle,
+        "说明": note,
+    }
+
+
 BaziCalculator.get_nayin = _get_nayin
 BaziCalculator.get_xunkong = _get_xunkong
 BaziCalculator._calculate_sizhu_original = BaziCalculator.calculate_sizhu
@@ -2252,3 +2652,6 @@ BaziAnalyzer.to_dict = _to_dict
 BaziAnalyzer.to_json = _to_json
 BaziAnalyzer.get_shensha = _get_shensha
 BaziAnalyzer.get_wuxing_score = _get_wuxing_score
+BaziAnalyzer.get_tiaohou_yongsh = _get_tiaohou_yongsh
+BaziAnalyzer.analyze_liunian_deep = _analyze_liunian_deep
+BaziAnalyzer.get_comprehensive_yongsh = _get_comprehensive_yongsh
