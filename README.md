@@ -1,6 +1,8 @@
-# 子平 · 离线八字排盘
+# 命匣 · 八字排盘
 
-**[下载单文件 ziping.html](https://github.com/MickChu/bazi-analyzer/raw/refs/heads/main/web/dist/ziping.html)** · [使用说明与历法口径](web/README.md)
+> 一匣藏八字，方寸见乾坤。
+
+**[下载单文件 ziping.html](https://github.com/MickChu/mingxia/raw/refs/heads/main/web/dist/ziping.html)** · [使用说明与历法口径](web/README.md)
 
 下载并保存 `ziping.html` 后，用现代浏览器打开即可。排盘在本机运行，无需联网、安装 Python 或启动服务器。手机和电脑使用同一份文件。
 
@@ -23,7 +25,7 @@ npm --prefix web run build
 
 ## 历史版本
 
-原 Python 版（含 Excel 报告、测试与旧版文档）保留在 [python 分支](https://github.com/MickChu/bazi-analyzer/tree/python)。旧版日柱基准有已知偏差，建议使用本页离线版。
+原 Python 版（含 Excel 报告、测试与旧版文档）保留在 [python 分支](https://github.com/MickChu/mingxia/tree/python)。旧版日柱基准有已知偏差，建议使用本页离线版。
 
 ## License
 
