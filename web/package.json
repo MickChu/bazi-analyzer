@@ -1,0 +1,14 @@
+{
+  "name": "ziping-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "离线中文子平排盘与本地加密命例库",
+  "scripts": {
+    "test": "node scripts/build.cjs && node cli.cjs --selftest",
+    "build": "node scripts/build.cjs"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

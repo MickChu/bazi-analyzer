@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>子平 · 离线排盘</title>
+  <style>:root{
+  --paper:#f4efe3;--paper2:#ebe2cf;--card:#fbf8f0;--ink:#172f31;--ink2:#355153;--muted:#6f7771;
+  --red:#a83c2d;--red2:#c65743;--line:#d6cbb7;--line2:#b9ac96;--gold:#ad8950;
+  --wood:#3f7659;--fire:#b84d3c;--earth:#9a7441;--metal:#65727a;--water:#315e78;
+  --shadow:0 18px 55px rgba(40,29,18,.10);--radius:18px;--sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --serif:"Songti SC","STSong","SimSun",serif;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}html{min-height:100%;background:var(--paper)}body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--sans);background:
+  radial-gradient(circle at 12% 8%,rgba(168,60,45,.055),transparent 23rem),linear-gradient(145deg,#f7f2e8 0%,var(--paper) 55%,#eee6d6 100%);}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.58}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.28;z-index:0;background-image:radial-gradient(rgba(70,56,38,.08) .55px,transparent .7px),radial-gradient(rgba(255,255,255,.5) .5px,transparent .65px);background-position:0 0,5px 7px;background-size:9px 11px,13px 15px}
+.topbar,main,footer{position:relative;z-index:1}.topbar{max-width:1120px;margin:auto;padding:22px 22px 10px;display:flex;justify-content:space-between;align-items:center}
+.brand{border:0;background:none;display:flex;align-items:center;gap:11px;padding:0;text-align:left}.brand b{font:700 20px var(--serif);letter-spacing:.18em;display:block}.brand small{display:block;color:var(--muted);letter-spacing:.24em;font-size:10px;margin-top:2px}
+.seal{width:39px;height:39px;border:2px solid var(--red);color:var(--red);font:700 12px/1 var(--serif);display:grid;place-items:center;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(168,60,45,.13);transform:rotate(-2deg)}
+.offline-pill{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:7px 11px;background:rgba(251,248,240,.6)}.offline-pill i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--wood);margin-right:6px}
+main{max-width:1120px;margin:0 auto;padding:22px}.screen{display:none;animation:rise .3s ease}.screen.active{display:block}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.landing{min-height:calc(100vh - 180px);display:none;align-content:center;justify-items:center;text-align:center;padding:5vh 10px 9vh}.landing.active{display:grid}.hero-mark{width:86px;height:86px;border:1px solid var(--red);border-radius:50%;display:grid;place-items:center;color:var(--red);font:700 38px var(--serif);position:relative;margin-bottom:24px}.hero-mark:before,.hero-mark:after{content:"";position:absolute;border:1px solid rgba(168,60,45,.3);border-radius:50%;inset:7px}.hero-mark:after{inset:-8px;border-style:dotted}
+.eyebrow{color:var(--red);font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;margin:0 0 10px}.landing h1{font:700 clamp(34px,6vw,58px)/1.22 var(--serif);letter-spacing:.13em;margin:0}.lead{max-width:580px;line-height:1.9;color:var(--ink2);margin:20px auto 31px}
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(620px,100%)}.big{min-height:92px;padding:18px 22px!important;border-radius:14px!important;text-align:left;position:relative}.big span{display:block;font-size:18px;font-weight:700;letter-spacing:.08em}.big small{display:block;margin-top:6px;opacity:.68;letter-spacing:.05em}.big:after{content:"→";position:absolute;right:23px;top:30px;font-size:21px}
+.primary{background:var(--ink)!important;color:#fff!important;border:1px solid var(--ink)!important}.primary:hover{background:#21474a!important}.secondary{background:var(--card)!important;border:1px solid var(--line2)!important;color:var(--ink)!important}.secondary:hover{border-color:var(--ink)!important}.quiet-note{color:var(--muted);font-size:12px;line-height:1.7;margin-top:27px}
+main button:not(.brand):not(.pillar-card):not(.year-btn):not(.close-modal){border:0;border-radius:10px;padding:11px 16px}.compact{padding:8px 12px!important;font-size:13px}.text-btn{background:transparent!important;color:var(--ink2)!important;padding:8px!important}.text-btn:hover{color:var(--red)!important}
+.section-head{display:flex;align-items:flex-start;gap:22px;margin:12px 0 24px}.section-head h1{font:700 32px var(--serif);letter-spacing:.08em;margin:0}.section-head .eyebrow{margin-bottom:5px}.result-heading{justify-content:space-between}.head-actions{display:flex;align-items:center;gap:8px}.result-meta{color:var(--muted);margin:8px 0 0}
+.paper-card,.result-card{background:rgba(251,248,240,.9);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.form-card{max-width:620px;margin:0 auto;padding:28px;display:grid;gap:20px}.form-note{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:15px}.form-note b{font-size:13px}.form-note span{color:var(--muted);font-size:12px}
+label{display:grid;gap:8px}label>span,legend{font-size:12px;color:var(--ink2);font-weight:600;letter-spacing:.05em}.field-row{display:grid;gap:14px}.field-row.two{grid-template-columns:1fr 1fr}.field-row.date-fields{grid-template-columns:1.35fr 1fr 1fr}.date-group{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:9px}
+input,select{width:100%;border:1px solid var(--line);background:#fffdf8;border-radius:9px;padding:12px 13px;min-height:45px;outline:none;transition:.18s}input:focus,select:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(23,47,49,.08)}input:disabled{opacity:.45;background:var(--paper2)}
+.time-head{grid-template-columns:1fr auto;align-items:end}.time-pair{display:flex;align-items:center;gap:7px}.time-pair input{width:84px}.time-pair b{color:var(--line2)}.check-line{display:flex;align-items:center;gap:8px;min-height:45px}.check-line input{width:18px;min-height:auto;accent-color:var(--red)}.check-line span{font-weight:400;color:var(--ink2)}.unknown{padding-bottom:2px}
+.form-error{color:var(--red);font-size:13px;margin:0;min-height:20px}.submit{width:100%;min-height:50px;display:flex;justify-content:center;align-items:center;gap:12px;font-weight:700;letter-spacing:.1em}.privacy-line{text-align:center;color:var(--muted);font-size:11px;margin:-7px 0 0}
+.pillar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px}.pillar-card{padding:22px 16px 20px;border:0;border-right:1px solid var(--line);background:transparent;min-width:0;text-align:center;position:relative}.pillar-card:last-child{border-right:0}.pillar-title{font:600 13px var(--serif);letter-spacing:.2em;color:var(--muted)}.day-master{position:absolute;right:9px;top:10px;color:var(--red);font-size:9px;border:1px solid rgba(168,60,45,.5);padding:2px 4px;border-radius:2px}.stem-god{font-size:11px;color:var(--red);margin:7px 0 4px}.big-pillar{display:flex;justify-content:center;gap:4px;font:700 clamp(32px,5vw,48px)/1.2 var(--serif)}.element-木{color:var(--wood)}.element-火{color:var(--fire)}.element-土{color:var(--earth)}.element-金{color:var(--metal)}.element-水{color:var(--water)}
+.hidden-list{border-top:1px dashed var(--line);padding-top:10px;margin-top:11px;display:grid;gap:4px}.hidden-item{font-size:11px;color:var(--ink2);white-space:nowrap}.hidden-item em{font-style:normal;color:var(--muted)}.meta-line{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.55}.unknown-pillar{display:grid;place-items:center;min-height:120px;color:var(--muted);letter-spacing:.17em;font-family:var(--serif)}
+.alert{border:1px solid rgba(168,60,45,.35);background:rgba(168,60,45,.07);color:#732d23;padding:13px 16px;border-radius:10px;line-height:1.65;margin:12px 0;font-size:13px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.result-card{padding:22px}.result-card h2{font:700 18px var(--serif);letter-spacing:.1em;margin:0 0 15px}.summary-row{display:flex;justify-content:space-between;gap:8px 15px;border-bottom:1px dashed var(--line);padding:9px 0;font-size:13px}.summary-row:last-child{border-bottom:0}.summary-row span{color:var(--muted);flex:0 0 auto}.summary-row b{min-width:0;flex:1;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.luck-card{margin-top:14px}.luck-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}.luck-head p{margin:0;font-size:12px;color:var(--muted)}.dayun-strip{display:flex;gap:9px;overflow-x:auto;padding:5px 2px 10px;scrollbar-width:thin}.dayun-btn{min-width:105px;border:1px solid var(--line)!important;background:#fffaf0!important;padding:11px 10px!important;text-align:center}.dayun-btn.active{border-color:var(--red)!important;box-shadow:inset 0 0 0 1px var(--red);color:var(--red)!important;background:#fff6ee!important}.dayun-btn b{display:block;font:700 21px var(--serif)}.dayun-btn small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.year-strip{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.year-btn{background:#f2eadb;border:1px solid transparent!important;border-radius:8px!important;padding:7px 10px!important;font-size:12px}.year-btn.active{border-color:var(--red)!important;color:var(--red)!important;background:#fff7f0!important}.month-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.month-table th,.month-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.month-table th{color:var(--muted);font-weight:500}.month-table td:first-child{font-family:var(--serif);font-weight:700;color:var(--red)}
+.vault-empty{padding:38px 24px;text-align:center}.vault-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}.vault-banner,.warn-box{border:1px solid #d4b984;background:#fff6df;padding:13px 15px;border-radius:10px;font-size:12px;line-height:1.65;margin-bottom:14px}.vault-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.vault-toolbar span{font-size:12px;color:var(--muted)}.case-list{display:grid;gap:10px}.case-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;padding:16px 18px}.case-main b{font-family:var(--serif);font-size:17px}.case-main p{font-size:12px;color:var(--muted);margin:6px 0 0}.case-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.danger{color:var(--red)!important}
+.modal-layer{position:fixed;z-index:20;inset:0;background:rgba(19,31,31,.55);backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px}.modal-layer[hidden]{display:none}.modal{background:var(--card);width:min(450px,100%);border:1px solid var(--line2);border-radius:18px;padding:25px;box-shadow:0 30px 80px rgba(0,0,0,.25);position:relative}.modal h2{font:700 22px var(--serif);letter-spacing:.08em;margin:0 0 8px}.modal p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 17px}.modal form{display:grid;gap:14px}.modal .close-modal{position:absolute;right:13px;top:12px;background:none!important;color:var(--muted)!important;padding:5px!important}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.toast{position:fixed;z-index:30;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:11px 17px;border-radius:99px;font-size:13px;box-shadow:0 10px 35px rgba(0,0,0,.2)}.toast[hidden]{display:none}
+footer{max-width:1120px;margin:25px auto 0;padding:18px 22px 28px;border-top:1px solid rgba(185,172,150,.45);display:flex;justify-content:space-between;color:var(--muted);font-size:10px;letter-spacing:.12em}
+@media(max-width:720px){
+  .topbar{padding:15px 15px 5px}.offline-pill{font-size:10px}main{padding:13px}.landing{min-height:calc(100dvh - 125px);padding-top:2vh}.home-actions{grid-template-columns:1fr}.big{min-height:78px}.lead{font-size:14px;margin:15px auto 22px}.hero-mark{width:68px;height:68px;font-size:30px;margin-bottom:16px}
+  .section-head{gap:10px;margin:8px 0 16px}.section-head h1{font-size:25px}.result-heading{display:block}.head-actions{margin-top:12px}.form-card{padding:17px}.field-row.two{gap:10px}.time-head{grid-template-columns:1fr}.unknown{min-height:auto}.form-note{display:grid;gap:4px}
+  .pillar-grid{margin-left:-8px;margin-right:-8px;border-radius:12px}.pillar-card{padding:15px 3px 13px}.pillar-title{font-size:11px;letter-spacing:.1em}.big-pillar{font-size:clamp(26px,9vw,38px);gap:1px}.stem-god{font-size:9px}.day-master{display:none}.hidden-item{font-size:9px;letter-spacing:-.02em}.hidden-item em{display:none}.hidden-item span{display:block}.meta-line{font-size:9px}.unknown-pillar{font-size:11px;min-height:100px}
+  .result-grid{grid-template-columns:1fr}.result-card{padding:17px}.luck-card{padding:17px 12px}.case-row{grid-template-columns:1fr;gap:10px}.case-actions{justify-content:flex-start}.vault-toolbar{align-items:flex-start}.vault-toolbar>div:last-child{display:flex;flex-wrap:wrap;justify-content:flex-end}
+  footer{padding:15px;gap:10px;flex-wrap:wrap}.month-table{font-size:10px}.month-table th,.month-table td{padding:7px 3px}.modal{padding:21px;max-height:calc(100dvh - 20px);overflow-y:auto}.modal-layer{padding:10px}
+}
+@media(max-width:420px){
+  .topbar{padding-inline:12px}.brand b{font-size:18px;letter-spacing:.12em}.offline-pill{padding:6px 8px}
+  main{padding-inline:10px}.field-row.date-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.date-fields label:first-child{grid-column:1/-1}
+  .time-pair{width:100%;min-width:0}.time-pair input{width:auto;flex:1;min-width:0}.head-actions{display:grid;grid-template-columns:1fr 1fr}.head-actions button{min-height:44px;white-space:normal}
+  .vault-toolbar{display:grid}.vault-toolbar>div:last-child{justify-content:flex-start}.case-actions button{flex:1 1 auto}.modal-actions{display:grid;grid-template-columns:1fr 1fr}.modal-actions button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <button class="brand" id="brandHome" type="button" aria-label="返回首页">
+      <span class="seal" aria-hidden="true">子平</span><span><b>子平</b><small>离线排盘</small></span>
+    </button>
+    <span class="offline-pill"><i></i>本地离线</span>
+  </header>
+  <main id="app">
+    <section class="screen active landing" id="screen-home" aria-labelledby="homeTitle">
+      <div class="hero-mark" aria-hidden="true">命</div>
+      <p class="eyebrow">无网络 · 无账户 · 无记录</p>
+      <h1 id="homeTitle">四时有序，命理可参</h1>
+      <p class="lead">以立春定岁、十二节定月。资料只留在当前页面，只有主动保存时才进入你的加密命例库。</p>
+      <div class="home-actions">
+        <button class="primary big" id="newChartBtn" type="button"><span>起一张新盘</span><small>不预填，不留历史</small></button>
+        <button class="secondary big" id="myVaultBtn" type="button"><span>我的命例</span><small>独立个人密文库</small></button>
+      </div>
+      <p class="quiet-note">所有历法与排盘均在设备内完成。返回首页、离开页面、切到后台或闲置五分钟都会立即锁定并清空当前内容，回到页面后不会自动恢复。</p>
+    </section>
+
+    <section class="screen" id="screen-new" aria-labelledby="newTitle">
+      <div class="section-head">
+        <button class="text-btn back" data-home type="button">← 返回</button>
+        <div><p class="eyebrow">NEW CHART</p><h1 id="newTitle">新建排盘</h1></div>
+      </div>
+      <form id="chartForm" class="paper-card form-card" autocomplete="off" novalidate>
+        <div class="form-note"><b>北京时间 UTC+8</b><span>不做真太阳时修正</span></div>
+        <div class="field-row two">
+          <label><span>历法</span><select id="calendar" name="calendar"><option value="solar">公历</option><option value="lunar">农历（支持闰月）</option></select></label>
+          <label><span>性别</span><select id="gender" name="gender" required><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select></label>
+        </div>
+        <fieldset class="date-group">
+          <legend id="dateLegend">公历年月日</legend>
+          <div class="field-row date-fields">
+            <label><span>年</span><input id="year" name="year" type="number" min="1900" max="2100" inputmode="numeric" placeholder="1990" required></label>
+            <label><span>月</span><input id="month" name="month" type="number" min="1" max="12" inputmode="numeric" placeholder="01" required></label>
+            <label><span>日</span><input id="day" name="day" type="number" min="1" max="31" inputmode="numeric" placeholder="01" required></label>
+          </div>
+          <label class="check-line" id="leapLine" hidden><input id="leap" name="leap" type="checkbox"><span>这是闰月（所选年份须确有该闰月）</span></label>
+        </fieldset>
+        <div class="field-row time-head">
+          <label><span>出生时间</span><div class="time-pair"><input id="hour" name="hour" type="number" min="0" max="23" inputmode="numeric" placeholder="时" aria-label="小时"><b>:</b><input id="minute" name="minute" type="number" min="0" max="59" inputmode="numeric" placeholder="分" aria-label="分钟"></div></label>
+          <label class="check-line unknown"><input id="unknownTime" name="unknownTime" type="checkbox"><span>时辰不详</span></label>
+        </div>
+        <label><span>化名（可选，仅便于你自己辨认）</span><input id="alias" name="alias" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="留空即可"></label>
+        <p class="form-error" id="formError" role="alert"></p>
+        <button class="primary submit" type="submit">开始排盘 <span>→</span></button>
+        <p class="privacy-line">新盘不预填、不跨会话记住或上传；仅当前解锁命例点“修改输入”时在会话内回填。返回首页、切到后台、离开页面或闲置五分钟即锁定清空，口令弹层也不例外。</p>
+      </form>
+    </section>
+
+    <section class="screen" id="screen-result" aria-labelledby="resultTitle">
+      <div class="section-head result-heading">
+        <div><p class="eyebrow">BIRTH CHART</p><h1 id="resultTitle">命盘</h1><p id="resultMeta" class="result-meta"></p></div>
+        <div class="head-actions"><button class="text-btn" id="editChartBtn" type="button">修改输入</button><button class="secondary compact" id="saveCaseBtn" type="button">保存至命例库</button></div>
+      </div>
+      <div id="resultContent"></div>
+    </section>
+
+    <section class="screen" id="screen-vault" aria-labelledby="vaultTitle">
+      <div class="section-head">
+        <button class="text-btn back" data-home type="button">← 返回</button>
+        <div><p class="eyebrow">PRIVATE VAULT</p><h1 id="vaultTitle">我的命例</h1></div>
+      </div>
+      <div id="vaultContent"></div>
+    </section>
+  </main>
+  <footer><span>子平离线首版</span><span>资料仅在本机处理</span></footer>
+  <div id="modalLayer" class="modal-layer" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <input id="vaultFileInput" type="file" accept=".json,.ziping.json,application/json" hidden>
+  <script>(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.ZipingEngine = factory();
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const STEMS = [..."甲乙丙丁戊己庚辛壬癸"];
+  const BRANCHES = [..."子丑寅卯辰巳午未申酉戌亥"];
+  const ELEMENTS = ["木", "火", "土", "金", "水"];
+  const STEM_ELEMENT = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
+  const BRANCH_ELEMENT = { 子: "水", 丑: "土", 寅: "木", 卯: "木", 辰: "土", 巳: "火", 午: "火", 未: "土", 申: "金", 酉: "金", 戌: "土", 亥: "水" };
+  const STEM_YINYANG = Object.fromEntries(STEMS.map((v, i) => [v, i % 2 ? "阴" : "阳"]));
+  const HIDDEN = {
+    子: [["癸", "本气"]],
+    丑: [["己", "本气"], ["癸", "中气"], ["辛", "余气"]],
+    寅: [["甲", "本气"], ["丙", "中气"], ["戊", "余气"]],
+    卯: [["乙", "本气"]],
+    辰: [["戊", "本气"], ["乙", "中气"], ["癸", "余气"]],
+    巳: [["丙", "本气"], ["庚", "中气"], ["戊", "余气"]],
+    午: [["丁", "本气"], ["己", "中气"]],
+    未: [["己", "本气"], ["丁", "中气"], ["乙", "余气"]],
+    申: [["庚", "本气"], ["壬", "中气"], ["戊", "余气"]],
+    酉: [["辛", "本气"]],
+    戌: [["戊", "本气"], ["辛", "中气"], ["丁", "余气"]],
+    亥: [["壬", "本气"], ["甲", "中气"]]
+  };
+  const NAYIN = [
+    "海中金", "炉中火", "大林木", "路旁土", "剑锋金", "山头火",
+    "涧下水", "城头土", "白蜡金", "杨柳木", "泉中水", "屋上土",
+    "霹雳火", "松柏木", "长流水", "沙中金", "山下火", "平地木",
+    "壁上土", "金箔金", "覆灯火", "天河水", "大驿土", "钗钏金",
+    "桑柘木", "大溪水", "沙中土", "天上火", "石榴木", "大海水"
+  ];
+  const XUNKONG = ["戌亥", "申酉", "午未", "辰巳", "寅卯", "子丑"];
+  const TERM_INFO = [
+    ["小寒", 285, 1, 6], ["大寒", 300, 1, 20], ["立春", 315, 2, 4],
+    ["雨水", 330, 2, 19], ["惊蛰", 345, 3, 6], ["春分", 0, 3, 20],
+    ["清明", 15, 4, 5], ["谷雨", 30, 4, 20], ["立夏", 45, 5, 6],
+    ["小满", 60, 5, 21], ["芒种", 75, 6, 6], ["夏至", 90, 6, 21],
+    ["小暑", 105, 7, 7], ["大暑", 120, 7, 23], ["立秋", 135, 8, 8],
+    ["处暑", 150, 8, 23], ["白露", 165, 9, 8], ["秋分", 180, 9, 23],
+    ["寒露", 195, 10, 8], ["霜降", 210, 10, 23], ["立冬", 225, 11, 7],
+    ["小雪", 240, 11, 22], ["大雪", 255, 12, 7], ["冬至", 270, 12, 22]
+  ];
+  const JIE = [
+    ["立春", 315, "寅"], ["惊蛰", 345, "卯"], ["清明", 15, "辰"],
+    ["立夏", 45, "巳"], ["芒种", 75, "午"], ["小暑", 105, "未"],
+    ["立秋", 135, "申"], ["白露", 165, "酉"], ["寒露", 195, "戌"],
+    ["立冬", 225, "亥"], ["大雪", 255, "子"], ["小寒", 285, "丑"]
+  ];
+  const WUHU = { 甲: "丙", 己: "丙", 乙: "戊", 庚: "戊", 丙: "庚", 辛: "庚", 丁: "壬", 壬: "壬", 戊: "甲", 癸: "甲" };
+  const WUSHU = { 甲: "甲", 己: "甲", 乙: "丙", 庚: "丙", 丙: "戊", 辛: "戊", 丁: "庚", 壬: "庚", 戊: "壬", 癸: "壬" };
+  const LUNAR_INFO = [
+    0x04bd8, 0x04ae0, 0x0a570, 0x054d5, 0x0d260, 0x0d950, 0x16554, 0x056a0, 0x09ad0, 0x055d2,
+    0x04ae0, 0x0a5b6, 0x0a4d0, 0x0d250, 0x1d255, 0x0b540, 0x0d6a0, 0x0ada2, 0x095b0, 0x14977,
+    0x04970, 0x0a4b0, 0x0b4b5, 0x06a50, 0x06d40, 0x1ab54, 0x02b60, 0x09570, 0x052f2, 0x04970,
+    0x06566, 0x0d4a0, 0x0ea50, 0x06e95, 0x05ad0, 0x02b60, 0x186e3, 0x092e0, 0x1c8d7, 0x0c950,
+    0x0d4a0, 0x1d8a6, 0x0b550, 0x056a0, 0x1a5b4, 0x025d0, 0x092d0, 0x0d2b2, 0x0a950, 0x0b557,
+    0x06ca0, 0x0b550, 0x15355, 0x04da0, 0x0a5d0, 0x14573, 0x052d0, 0x0a9a8, 0x0e950, 0x06aa0,
+    0x0aea6, 0x0ab50, 0x04b60, 0x0aae4, 0x0a570, 0x05260, 0x0f263, 0x0d950, 0x05b57, 0x056a0,
+    0x096d0, 0x04dd5, 0x04ad0, 0x0a4d0, 0x0d4d4, 0x0d250, 0x0d558, 0x0b540, 0x0b5a0, 0x195a6,
+    0x095b0, 0x049b0, 0x0a974, 0x0a4b0, 0x0b27a, 0x06a50, 0x06d40, 0x0af46, 0x0ab60, 0x09570,
+    0x04af5, 0x04970, 0x064b0, 0x074a3, 0x0ea50, 0x06b58, 0x055c0, 0x0ab60, 0x096d5, 0x092e0,
+    0x0c960, 0x0d954, 0x0d4a0, 0x0da50, 0x07552, 0x056a0, 0x0abb7, 0x025d0, 0x092d0, 0x0cab5,
+    0x0a950, 0x0b4a0, 0x0baa4, 0x0ad50, 0x055d9, 0x04ba0, 0x0a5b0, 0x15176, 0x052b0, 0x0a930,
+    0x07954, 0x06aa0, 0x0ad50, 0x05b52, 0x04b60, 0x0a6e6, 0x0a4e0, 0x0d260, 0x0ea65, 0x0d530,
+    0x05aa0, 0x076a3, 0x096d0, 0x04afb, 0x04ad0, 0x0a4d0, 0x1d0b6, 0x0d250, 0x0d520, 0x0dd45,
+    0x0b5a0, 0x056d0, 0x055b2, 0x049b0, 0x0a577, 0x0a4b0, 0x0aa50, 0x1b255, 0x06d20, 0x0ada0,
+    0x14b63, 0x09370, 0x049f8, 0x04970, 0x064b0, 0x168a6, 0x0ea50, 0x06b20, 0x1a6c4, 0x0aae0,
+    0x0a2e0, 0x0d2e3, 0x0c960, 0x0d557, 0x0d4a0, 0x0da50, 0x05d55, 0x056a0, 0x0a6d0, 0x055d4,
+    0x052d0, 0x0a9b8, 0x0a950, 0x0b4a0, 0x0b6a6, 0x0ad50, 0x055a0, 0x0aba4, 0x0a5b0, 0x052b0,
+    0x0b273, 0x06930, 0x07337, 0x06aa0, 0x0ad50, 0x14b55, 0x04b60, 0x0a570, 0x054e4, 0x0d160,
+    0x0e968, 0x0d520, 0x0daa0, 0x16aa6, 0x056d0, 0x04ae0, 0x0a9d4, 0x0a2d0, 0x0d150, 0x0f252,
+    0x0d520
+  ];
+  const DAY_MS = 86400000;
+  const termCache = new Map();
+
+  class BaziError extends Error {
+    constructor(code, message) {
+      super(message);
+      this.name = "BaziError";
+      this.code = code;
+    }
+  }
+
+  function mod(n, m) { return ((n % m) + m) % m; }
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function ganzhi(index) { const i = mod(index, 60); return STEMS[i % 10] + BRANCHES[i % 12]; }
+  function gzIndex(pillar) {
+    const s = STEMS.indexOf(pillar[0]), b = BRANCHES.indexOf(pillar[1]);
+    for (let i = 0; i < 60; i++) if (i % 10 === s && i % 12 === b) return i;
+    return -1;
+  }
+  function safeInt(value, min, max, label) {
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < min || n > max) throw new BaziError("INVALID_INPUT", `${label}无效`);
+    return n;
+  }
+  function validateSolarParts(parts) {
+    const y = safeInt(parts.year, 1900, 2100, "年份");
+    const m = safeInt(parts.month, 1, 12, "月份");
+    const d = safeInt(parts.day, 1, 31, "日期");
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+      throw new BaziError("INVALID_DATE", "公历日期不存在");
+    }
+    const known = !parts.unknownTime;
+    const h = known ? safeInt(parts.hour, 0, 23, "小时") : 0;
+    const min = known ? safeInt(parts.minute, 0, 59, "分钟") : 0;
+    return { year: y, month: m, day: d, hour: h, minute: min, unknownTime: !known };
+  }
+  function beijingMs(p) {
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - 8 * 3600000;
+  }
+  function fromInstant(ms) {
+    const d = new Date(ms + 8 * 3600000);
+    return {
+      year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(),
+      hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds()
+    };
+  }
+  function formatBeijing(ms, seconds = false) {
+    const p = fromInstant(ms);
+    return `${p.year}-${pad(p.month)}-${pad(p.day)} ${pad(p.hour)}:${pad(p.minute)}${seconds ? ":" + pad(p.second) : ""}`;
+  }
+  function formatDateParts(p) { return `${p.year}-${pad(p.month)}-${pad(p.day)}`; }
+
+  function julianDayFromMs(ms) { return ms / DAY_MS + 2440587.5; }
+  function msFromJulianDay(jd) { return (jd - 2440587.5) * DAY_MS; }
+  function deltaTSeconds(year) {
+    let t;
+    if (year >= 2005 && year <= 2050) {
+      t = year - 2000;
+      return 62.92 + 0.32217 * t + 0.005589 * t * t;
+    }
+    if (year >= 1986 && year < 2005) {
+      t = year - 2000;
+      return 63.86 + 0.3345 * t - 0.060374 * t * t + 0.0017275 * t ** 3 + 0.000651814 * t ** 4 + 0.00002373599 * t ** 5;
+    }
+    if (year > 2050) return 93 + 0.0035 * (year - 2050) ** 2;
+    if (year >= 1961 && year < 1986) {
+      t = year - 1975;
+      return 45.45 + 1.067 * t - t * t / 260 - t ** 3 / 718;
+    }
+    if (year >= 1941 && year < 1961) {
+      t = year - 1950;
+      return 29.07 + 0.407 * t - t * t / 233 + t ** 3 / 2547;
+    }
+    if (year >= 1920 && year < 1941) {
+      t = year - 1920;
+      return 21.20 + 0.84493 * t - 0.0761 * t * t + 0.0020936 * t ** 3;
+    }
+    t = year - 1900;
+    return -2.79 + 1.494119 * t - 0.0598939 * t * t + 0.0061966 * t ** 3 - 0.000197 * t ** 4;
+  }
+  function apparentSunLongitude(jdUt) {
+    // Meeus / VSOP87D 地球日心黄经截断式。保留主要周期项，配合 ΔT、光行差与章动，
+    // 足以在 1900—2100 的交节分钟边界上稳定判定。角度单位为弧度。
+    const year = 2000 + (jdUt - 2451545) / 365.2425;
+    const jde = jdUt + deltaTSeconds(year) / 86400;
+    const tCentury = (jde - 2451545.0) / 36525;
+    const t = (jde - 2451545.0) / 365250;
+    const dot = series => series.reduce((sum, row) => sum + (row.length === 1 ? row[0] : row[0] * Math.cos(row[1] + row[2] * t)), 0);
+    const l0 = dot([
+      [175347046], [3341656, 4.6692568, 6283.07585], [34894, 4.6261, 12566.1517],
+      [3497, 2.7441, 5753.3849], [3418, 2.8289, 3.5231], [3136, 3.6277, 77713.7715],
+      [2676, 4.4181, 7860.4194], [2343, 6.1352, 3930.2097], [1324, 0.7425, 11506.7698],
+      [1273, 2.0371, 529.691], [1199, 1.1096, 1577.3435], [990, 5.233, 5884.927],
+      [902, 2.045, 26.298], [857, 3.508, 398.149], [780, 1.179, 5223.694],
+      [753, 2.533, 5507.553], [505, 4.583, 18849.228], [492, 4.205, 775.523],
+      [357, 2.920, 0.067], [317, 5.849, 11790.629], [284, 1.899, 796.298],
+      [271, 0.315, 10977.079], [243, 0.345, 5486.778], [206, 4.806, 2544.314],
+      [205, 1.869, 5573.143], [202, 2.458, 6069.777], [156, 0.833, 213.299],
+      [132, 3.411, 2942.463], [126, 1.083, 20.775], [115, 0.645, 0.98],
+      [103, 0.636, 4694.003], [102, 0.976, 15720.839], [102, 4.267, 7.114],
+      [99, 6.21, 2146.17], [98, 0.68, 155.42], [86, 5.98, 161000.69]
+    ]);
+    const l1 = dot([
+      [628331966747], [206059, 2.678235, 6283.07585], [4303, 2.6351, 12566.1517],
+      [425, 1.59, 3.523], [119, 5.796, 26.298], [109, 2.966, 1577.344],
+      [93, 2.59, 18849.23], [72, 1.14, 529.69], [68, 1.87, 398.15],
+      [67, 4.41, 5507.55], [59, 2.89, 5223.69], [56, 2.17, 155.42],
+      [45, 0.40, 796.3], [36, 0.47, 775.52], [29, 2.65, 7.11],
+      [21, 5.34, 0.98], [19, 1.85, 5486.78], [19, 4.97, 213.3],
+      [17, 2.99, 6275.96], [16, 0.03, 2544.31], [16, 1.43, 2146.17]
+    ]);
+    const l2 = dot([
+      [52919], [8720, 1.0721, 6283.0758], [309, 0.867, 12566.152],
+      [27, 0.05, 3.52], [16, 5.19, 26.30], [16, 3.68, 155.42],
+      [10, 0.83, 18849.23], [9, 2.06, 77713.77], [7, 0.83, 775.52],
+      [5, 4.66, 1577.34], [4, 1.03, 7.11], [4, 3.44, 5573.14]
+    ]);
+    const l3 = dot([[289, 5.844, 6283.076], [35], [17, 5.49, 12566.15], [3, 5.20, 155.42], [1, 4.72, 3.52]]);
+    const l4 = dot([[114, 3.142, 0], [8, 4.13, 6283.08], [1, 3.84, 12566.15]]);
+    const l5 = 1 * Math.cos(3.14);
+    const earthLongitude = (l0 + l1 * t + l2 * t * t + l3 * t ** 3 + l4 * t ** 4 + l5 * t ** 5) / 100000000;
+    const omega = (125.04 - 1934.136 * tCentury) * Math.PI / 180;
+    const apparent = (earthLongitude * 180 / Math.PI + 180 - 0.09033 / 3600 - 0.00569 - 0.00478 * Math.sin(omega));
+    return mod(apparent, 360);
+  }
+  function angleDelta(value, target) { return mod(value - target + 180, 360) - 180; }
+  function solarTermInstant(year, name) {
+    const info = TERM_INFO.find(v => v[0] === name);
+    if (!info) throw new BaziError("INTERNAL", "未知节气");
+    const key = `${year}:${name}`;
+    if (termCache.has(key)) return termCache.get(key);
+    let lo = Date.UTC(year, info[2] - 1, info[3], 12) - 4 * DAY_MS;
+    let hi = lo + 4 * DAY_MS;
+    let jlo = julianDayFromMs(lo), jhi = julianDayFromMs(hi);
+    let dlo = angleDelta(apparentSunLongitude(jlo), info[1]);
+    let dhi = angleDelta(apparentSunLongitude(jhi), info[1]);
+    if (!(dlo < 0 && dhi >= 0)) {
+      // The four-day bracket is deliberately generous; this only protects near-year wrap.
+      lo = Date.UTC(year, info[2] - 1, info[3], 12) - 7 * DAY_MS;
+      hi = lo + 10 * DAY_MS;
+      jlo = julianDayFromMs(lo); jhi = julianDayFromMs(hi);
+      dlo = angleDelta(apparentSunLongitude(jlo), info[1]);
+      dhi = angleDelta(apparentSunLongitude(jhi), info[1]);
+    }
+    if (!(dlo < 0 && dhi >= 0)) throw new BaziError("CALCULATION", `节气求解失败（${year}${name}：${dlo.toFixed(2)}→${dhi.toFixed(2)}）`);
+    for (let i = 0; i < 42; i++) {
+      const mid = (jlo + jhi) / 2;
+      if (angleDelta(apparentSunLongitude(mid), info[1]) < 0) jlo = mid; else jhi = mid;
+    }
+    const ms = Math.round(msFromJulianDay((jlo + jhi) / 2) / 1000) * 1000;
+    const result = { name, ms, text: formatBeijing(ms, true) };
+    termCache.set(key, result);
+    return result;
+  }
+
+  function lunarLeapMonth(y) { checkLunarYear(y); return LUNAR_INFO[y - 1900] & 0xf; }
+  function lunarLeapDays(y) { return lunarLeapMonth(y) ? ((LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29) : 0; }
+  function lunarMonthDays(y, m) { return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+  function lunarYearDays(y) {
+    let sum = 348;
+    for (let bit = 0x8000; bit > 0x8; bit >>= 1) if (LUNAR_INFO[y - 1900] & bit) sum++;
+    return sum + lunarLeapDays(y);
+  }
+  function lunarTableInfo() {
+    let days = 0;
+    for (let y = 1900; y <= 2100; y++) days += lunarYearDays(y);
+    const end = new Date(Date.UTC(1900, 0, 31) + (days - 1) * DAY_MS);
+    return {
+      startYear: 1900, endYear: 2100, yearCount: LUNAR_INFO.length,
+      startSolar: "1900-01-31", endSolar: `${end.getUTCFullYear()}-${pad(end.getUTCMonth() + 1)}-${pad(end.getUTCDate())}`,
+      leapMonth2033: lunarLeapMonth(2033), leapDays2033: lunarLeapDays(2033)
+    };
+  }
+  function checkLunarYear(y) {
+    if (!Number.isInteger(y) || y < 1900 || y > 2100) throw new BaziError("INVALID_INPUT", "农历年份须在 1900—2100 之间");
+  }
+  function lunarToSolarParts(parts) {
+    const y = safeInt(parts.year, 1900, 2100, "农历年份");
+    const m = safeInt(parts.month, 1, 12, "农历月份");
+    const d = safeInt(parts.day, 1, 30, "农历日期");
+    const leap = Boolean(parts.leap);
+    const leapMonth = lunarLeapMonth(y);
+    if (leap && leapMonth !== m) throw new BaziError("INVALID_DATE", `${y} 年${leapMonth ? `闰${leapMonth}月` : "无闰月"}，所选闰月不存在`);
+    const maxDay = leap ? lunarLeapDays(y) : lunarMonthDays(y, m);
+    if (d > maxDay) throw new BaziError("INVALID_DATE", `该农历月只有 ${maxDay} 天`);
+    let offset = 0;
+    for (let i = 1900; i < y; i++) offset += lunarYearDays(i);
+    for (let i = 1; i < m; i++) {
+      offset += lunarMonthDays(y, i);
+      if (leapMonth === i) offset += lunarLeapDays(y);
+    }
+    if (leap) offset += lunarMonthDays(y, m);
+    offset += d - 1;
+    const date = new Date(Date.UTC(1900, 0, 31) + offset * DAY_MS);
+    return {
+      year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(),
+      hour: parts.hour, minute: parts.minute, unknownTime: Boolean(parts.unknownTime), lunarYear: y, lunarMonth: m,
+      lunarDay: d, lunarLeap: leap
+    };
+  }
+  function solarToLunarParts(parts) {
+    let offset = Math.floor((Date.UTC(parts.year, parts.month - 1, parts.day) - Date.UTC(1900, 0, 31)) / DAY_MS);
+    // 本表以公历 1900-01-31（农历 1900 年正月初一）为起点。
+    // 此前的公历日期不属于历表覆盖范围，不能以负偏移推算第 0 日或负数日。
+    if (offset < 0) return null;
+    let y = 1900, days;
+    while (y <= 2100) {
+      days = lunarYearDays(y);
+      if (offset < days) break;
+      offset -= days;
+      y++;
+    }
+    if (y > 2100) return null;
+    const leap = lunarLeapMonth(y);
+    let m = 1, isLeap = false;
+    while (m <= 12) {
+      let md = lunarMonthDays(y, m);
+      if (offset < md) break;
+      offset -= md;
+      if (leap === m) {
+        md = lunarLeapDays(y);
+        if (offset < md) { isLeap = true; break; }
+        offset -= md;
+      }
+      m++;
+    }
+    if (m > 12) return null;
+    return { year: y, month: m, day: offset + 1, leap: isLeap };
+  }
+
+  function dayGanzhiIndex(y, m, d) {
+    const diff = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(1900, 0, 31)) / DAY_MS);
+    // 历元锚点经已知日柱交叉校验：1900-01-31 对应六十甲子序号 40（甲辰）。
+    return mod(diff + 40, 60);
+  }
+  function yearGanzhiIndex(effectiveYear) { return mod(effectiveYear - 1984, 60); }
+  function monthGanzhi(effectiveYear, branch) {
+    const yearGan = STEMS[mod(effectiveYear - 1984, 10)];
+    const offset = mod(BRANCHES.indexOf(branch) - 2, 12);
+    return WUHU[yearGan] && (STEMS.indexOf(WUHU[yearGan]) + offset) % 10 >= 0
+      ? STEMS[(STEMS.indexOf(WUHU[yearGan]) + offset) % 10] + branch : "";
+  }
+  function getShishen(dayGan, targetGan) {
+    const generate = { 木: "火", 火: "土", 土: "金", 金: "水", 水: "木" };
+    const control = { 木: "土", 土: "水", 水: "火", 火: "金", 金: "木" };
+    const dw = STEM_ELEMENT[dayGan], tw = STEM_ELEMENT[targetGan];
+    const same = STEM_YINYANG[dayGan] === STEM_YINYANG[targetGan];
+    if (dw === tw) return same ? "比肩" : "劫财";
+    if (generate[dw] === tw) return same ? "食神" : "伤官";
+    if (control[dw] === tw) return same ? "偏财" : "正财";
+    if (control[tw] === dw) return same ? "七杀" : "正官";
+    return same ? "偏印" : "正印";
+  }
+  function pillarDetails(pillar, dayGan, title) {
+    if (!pillar) return { title, unknown: true, pillar: null };
+    const index = gzIndex(pillar);
+    const [stem, branch] = [...pillar];
+    return {
+      title, pillar, stem, branch, stemElement: STEM_ELEMENT[stem], branchElement: BRANCH_ELEMENT[branch],
+      stemYinYang: STEM_YINYANG[stem],
+      // 日柱天干是命主自身，不以“比肩”重复计入十神主星。
+      tenGod: title === "日柱" ? "日主" : getShishen(dayGan, stem),
+      hidden: HIDDEN[branch].map(([gan, role]) => ({
+        gan, role, element: STEM_ELEMENT[gan], tenGod: getShishen(dayGan, gan)
+      })),
+      nayin: NAYIN[Math.floor(index / 2)], xunkong: XUNKONG[Math.floor(index / 10)]
+    };
+  }
+  function allJieAround(year) {
+    const out = [];
+    for (let y = year - 1; y <= year + 1; y++) {
+      for (const [name, degree, branch] of JIE) out.push({ ...solarTermInstant(y, name), degree, branch, year: y });
+    }
+    return out.sort((a, b) => a.ms - b.ms);
+  }
+  function periodPillars(ms) {
+    const yearAt = fromInstant(ms).year;
+    const events = allJieAround(yearAt);
+    const lichun = solarTermInstant(yearAt, "立春");
+    const effectiveYear = ms >= lichun.ms ? yearAt : yearAt - 1;
+    const prev = [...events].reverse().find(v => v.ms <= ms);
+    const next = events.find(v => v.ms > ms);
+    return {
+      effectiveYear, yearPillar: ganzhi(yearGanzhiIndex(effectiveYear)),
+      monthPillar: monthGanzhi(effectiveYear, prev.branch), prevJie: prev, nextJie: next
+    };
+  }
+  function shiftCalendar(ms, { years = 0, months = 0, days = 0 }) {
+    const local = new Date(ms + 8 * 3600000);
+    let y = local.getUTCFullYear() + years;
+    let m = local.getUTCMonth() + months;
+    y += Math.floor(m / 12);
+    m = mod(m, 12);
+    const max = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const d = Math.min(local.getUTCDate(), max);
+    const base = Date.UTC(y, m, d, local.getUTCHours(), local.getUTCMinutes(), local.getUTCSeconds()) - 8 * 3600000;
+    return base + days * DAY_MS;
+  }
+  function calculateLuck(p, birthMs, yearPillar, monthPillar, gender) {
+    if (p.unknownTime) return null;
+    const yang = STEM_YINYANG[yearPillar[0]] === "阳";
+    const male = gender === "男";
+    const forward = (yang && male) || (!yang && !male);
+    const events = allJieAround(p.year);
+    const target = forward
+      ? events.find(v => v.ms > birthMs)
+      : [...events].reverse().find(v => v.ms <= birthMs);
+    if (!target) return null;
+    const distanceDays = Math.abs(target.ms - birthMs) / DAY_MS;
+    const virtualMonthsExact = distanceDays * 4;
+    const years = Math.floor(virtualMonthsExact / 12);
+    const remMonths = virtualMonthsExact - years * 12;
+    let months = Math.floor(remMonths);
+    let days = Math.round((remMonths - months) * 30);
+    if (days >= 30) { days = 0; months++; }
+    if (months >= 12) { years++; months -= 12; }
+    const startMs = shiftCalendar(birthMs, { years, months, days });
+    const monthIdx = gzIndex(monthPillar);
+    const dayun = [];
+    for (let i = 0; i < 9; i++) {
+      const step = i + 1;
+      const pillar = ganzhi(monthIdx + (forward ? step : -step));
+      const start = shiftCalendar(startMs, { years: i * 10 });
+      const end = shiftCalendar(startMs, { years: (i + 1) * 10 });
+      const firstYear = fromInstant(start).year;
+      const annuals = [];
+      for (let j = 0; j < 10; j++) {
+        const y = firstYear + j;
+        const lichun = solarTermInstant(y, "立春");
+        annuals.push({ year: y, pillar: ganzhi(yearGanzhiIndex(y)), liChunMs: lichun.ms, liChun: lichun.text.slice(0, 16) });
+      }
+      dayun.push({ index: i, pillar, startMs: start, endMs: end, start: formatBeijing(start), end: formatBeijing(end), annuals });
+    }
+    return {
+      direction: forward ? "顺排" : "逆排", forward,
+      rule: "阳年男、阴年女顺排；阴年男、阳年女逆排；三日折一年",
+      targetJie: target.name, targetAt: target.text, distanceDays,
+      duration: { years, months, days }, startMs, start: formatBeijing(startMs), dayun
+    };
+  }
+  function liuMonths(year) {
+    const effectiveYear = year;
+    const out = [];
+    for (let i = 0; i < 12; i++) {
+      const event = solarTermInstant(year, JIE[i][0]);
+      const nextYear = i === 11 ? year + 1 : year;
+      const nextIndex = i === 11 ? 0 : i + 1;
+      const next = solarTermInstant(nextYear, JIE[nextIndex][0]);
+      out.push({
+        name: JIE[i][0], pillar: monthGanzhi(effectiveYear, JIE[i][2]),
+        startMs: event.ms, endMs: next.ms, start: event.text.slice(0, 16), end: next.text.slice(0, 16)
+      });
+    }
+    return out;
+  }
+
+  function normalizeInput(input) {
+    if (!input || !["男", "女"].includes(input.gender)) throw new BaziError("INVALID_INPUT", "请选择性别");
+    const common = { ...input, unknownTime: Boolean(input.unknownTime) };
+    let solar;
+    if (input.calendar === "lunar") solar = lunarToSolarParts(common);
+    else solar = validateSolarParts(common);
+    const clean = {
+      calendar: input.calendar === "lunar" ? "lunar" : "solar",
+      year: safeInt(input.year, input.calendar === "lunar" ? 1900 : 1900, 2100, input.calendar === "lunar" ? "农历年份" : "年份"),
+      month: safeInt(input.month, 1, 12, input.calendar === "lunar" ? "农历月份" : "月份"),
+      day: safeInt(input.day, 1, input.calendar === "lunar" ? 30 : 31, input.calendar === "lunar" ? "农历日期" : "日期"),
+      hour: common.unknownTime ? null : safeInt(input.hour, 0, 23, "小时"),
+      minute: common.unknownTime ? null : safeInt(input.minute, 0, 59, "分钟"),
+      unknownTime: common.unknownTime, gender: input.gender, leap: Boolean(input.leap), name: ""
+    };
+    if (input.name != null) clean.name = String(input.name).trim().slice(0, 40);
+    return { input: clean, solar };
+  }
+  function buildAt(solar, yearOverride, monthOverride) {
+    const moment = beijingMs(solar);
+    const period = periodPillars(moment);
+    const yearPillar = yearOverride || period.yearPillar;
+    const monthPillar = monthOverride || period.monthPillar;
+    const dayPillar = ganzhi(dayGanzhiIndex(solar.year, solar.month, solar.day)); // 民用日 00:00 换日
+    let hourPillar = null;
+    if (!solar.unknownTime) {
+      const hourBranch = BRANCHES[Math.floor((solar.hour + 1) / 2) % 12];
+      const start = STEMS.indexOf(WUSHU[dayPillar[0]]);
+      hourPillar = STEMS[(start + BRANCHES.indexOf(hourBranch)) % 10] + hourBranch;
+    }
+    return { moment, period, yearPillar, monthPillar, dayPillar, hourPillar };
+  }
+  function calculate(input) {
+    const normalized = normalizeInput(input);
+    const { solar } = normalized;
+    const base = buildAt(solar);
+    const dayGan = base.dayPillar[0];
+    const pillars = {
+      year: pillarDetails(base.yearPillar, dayGan, "年柱"), month: pillarDetails(base.monthPillar, dayGan, "月柱"),
+      day: pillarDetails(base.dayPillar, dayGan, "日柱"),
+      hour: solar.unknownTime ? pillarDetails(null, dayGan, "时柱") : pillarDetails(base.hourPillar, dayGan, "时柱")
+    };
+    let uncertainty = null;
+    if (solar.unknownTime) {
+      const startMs = beijingMs({ ...solar, hour: 0, minute: 0 });
+      const endMs = beijingMs({ ...solar, hour: 23, minute: 59 });
+      const start = periodPillars(startMs), end = periodPillars(endMs);
+      if (start.yearPillar !== end.yearPillar || start.monthPillar !== end.monthPillar) {
+        uncertainty = {
+          year: [...new Set([start.yearPillar, end.yearPillar])],
+          month: [...new Set([start.monthPillar, end.monthPillar])],
+          summary: "当日跨越立春或节令，年/月柱存在相邻两种可能；须以准确出生时刻复核。"
+        };
+      }
+    }
+    const lunar = normalized.input.calendar === "lunar"
+      ? { year: solar.lunarYear, month: solar.lunarMonth, day: solar.lunarDay, leap: solar.lunarLeap, text: `${solar.lunarYear}年${solar.lunarLeap ? "闰" : ""}${solar.lunarMonth}月${solar.lunarDay}日` }
+      : (() => { const v = solarToLunarParts(solar); return v ? { ...v, text: `${v.year}年${v.leap ? "闰" : ""}${v.month}月${v.day}日` } : null; })();
+    const luck = calculateLuck(solar, base.moment, base.yearPillar, base.monthPillar, normalized.input.gender);
+    return {
+      schema: 1, input: normalized.input,
+      solar: { ...solar, text: `${formatDateParts(solar)} ${solar.unknownTime ? "时辰不详" : `${pad(solar.hour)}:${pad(solar.minute)}`}` },
+      lunar, pillars, dayMaster: { gan: dayGan, element: STEM_ELEMENT[dayGan], yinYang: STEM_YINYANG[dayGan] },
+      terms: {
+        previousJie: { name: base.period.prevJie.name, at: base.period.prevJie.text, branch: base.period.prevJie.branch },
+        nextJie: { name: base.period.nextJie.name, at: base.period.nextJie.text, branch: base.period.nextJie.branch }
+      },
+      uncertainty,
+      convention: {
+        timezone: "北京时间 UTC+8", yearBoundary: "立春换年", monthBoundary: "十二节换月",
+        dayBoundary: "公历日 00:00 换日；23:00—23:59 作当日子时，不采用晚子时提前换日",
+        trueSolarTime: "不做真太阳时修正", span: "公历、农历输入年份 1900—2100",
+        lunarTable: "对应公历 1900-01-31 至 2101-01-28"
+      },
+      luck
+    };
+  }
+
+  return {
+    BaziError, calculate, lunarToSolarParts, solarToLunarParts, solarTermInstant, getShishen, liuMonths, lunarTableInfo,
+    formatBeijing, _apparentSunLongitude: apparentSunLongitude,
+    constants: { STEMS, BRANCHES, ELEMENTS, STEM_ELEMENT, BRANCH_ELEMENT, HIDDEN, NAYIN, XUNKONG, JIE }
+  };
+});
+
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    const webcrypto = globalThis.crypto || require("node:crypto").webcrypto;
+    module.exports = factory(webcrypto);
+  } else root.ZipingVault = factory(root.crypto);
+})(typeof globalThis !== "undefined" ? globalThis : this, function (webcrypto) {
+  "use strict";
+
+  const FORMAT = "ziping-vault";
+  const VERSION = 1;
+  const ITERATIONS = 600000;
+  const AAD = "ziping-vault:v1:PBKDF2-SHA256:600000:AES-GCM-256";
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+
+  class VaultError extends Error {
+    constructor(code, message) {
+      super(message);
+      this.name = "VaultError";
+      this.code = code;
+    }
+  }
+  function base64Encode(bytes) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    if (typeof btoa === "function") return btoa(binary);
+    return Buffer.from(bytes).toString("base64");
+  }
+  function base64Decode(text) {
+    if (typeof text !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(text) || text.length % 4) {
+      throw new VaultError("CORRUPT", "密文文件结构损坏");
+    }
+    try {
+      if (typeof atob === "function") {
+        const binary = atob(text);
+        const out = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+        return out;
+      }
+      return new Uint8Array(Buffer.from(text, "base64"));
+    } catch {
+      throw new VaultError("CORRUPT", "密文文件结构损坏");
+    }
+  }
+  function randomBytes(length) {
+    if (!webcrypto || !webcrypto.getRandomValues) throw new VaultError("CRYPTO", "浏览器未提供安全随机数");
+    return webcrypto.getRandomValues(new Uint8Array(length));
+  }
+  function assertCrypto() {
+    if (!webcrypto?.subtle || !webcrypto.getRandomValues) {
+      throw new VaultError("CRYPTO", "当前环境不支持 Web Crypto，拒绝保存命例");
+    }
+  }
+  function validatePassword(password) {
+    if (typeof password !== "string" || [...password].length < 12) {
+      throw new VaultError("WEAK_PASSWORD", "口令至少 12 个字符");
+    }
+    const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(re => re.test(password)).length;
+    if (classes < 3 || new Set([...password]).size < 6) {
+      throw new VaultError("WEAK_PASSWORD", "口令须含大写、小写、数字、符号中的至少三类，且不要重复堆积");
+    }
+  }
+  async function deriveKey(password, salt, iterations) {
+    assertCrypto();
+    const material = await webcrypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+    return webcrypto.subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+      material,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+  function newId() {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    return [...randomBytes(16)].map(v => v.toString(16).padStart(2, "0")).join("");
+  }
+  function sanitizeCase(item) {
+    if (!item || typeof item !== "object" || !item.input || typeof item.input !== "object") {
+      throw new VaultError("CORRUPT", "命例数据损坏");
+    }
+    const raw = item.input;
+    const input = {
+      calendar: raw.calendar === "lunar" ? "lunar" : "solar",
+      year: Number(raw.year), month: Number(raw.month), day: Number(raw.day),
+      hour: raw.hour == null ? null : Number(raw.hour), minute: raw.minute == null ? null : Number(raw.minute),
+      unknownTime: Boolean(raw.unknownTime), gender: raw.gender === "女" ? "女" : "男",
+      leap: Boolean(raw.leap), name: typeof raw.name === "string" ? raw.name.trim().slice(0, 40) : ""
+    };
+    return {
+      id: typeof item.id === "string" && /^[A-Za-z0-9-]{8,64}$/.test(item.id) ? item.id : newId(),
+      input, createdAt: typeof item.createdAt === "string" ? item.createdAt : new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+  }
+  function validateEnvelope(envelope) {
+    if (!envelope || typeof envelope !== "object" || envelope.format !== FORMAT || envelope.version !== VERSION ||
+        !envelope.kdf || envelope.kdf.name !== "PBKDF2" || envelope.kdf.hash !== "SHA-256" ||
+        envelope.kdf.iterations !== ITERATIONS || !envelope.cipher || envelope.cipher.name !== "AES-GCM" ||
+        envelope.cipher.keyBits !== 256 || typeof envelope.kdf.salt !== "string" || typeof envelope.cipher.iv !== "string" ||
+        typeof envelope.ciphertext !== "string") {
+      throw new VaultError("CORRUPT", "不是受支持的子平命例库，或文件结构损坏");
+    }
+    const salt = base64Decode(envelope.kdf.salt), iv = base64Decode(envelope.cipher.iv);
+    if (salt.length !== 32 || iv.length !== 12) throw new VaultError("CORRUPT", "密文文件参数损坏");
+    return { salt, iv, ciphertext: base64Decode(envelope.ciphertext) };
+  }
+
+  class VaultSession {
+    constructor(key, salt, cases) {
+      this._key = key;
+      this._salt = salt;
+      this._cases = cases;
+      this.locked = false;
+    }
+    static async create(password) {
+      validatePassword(password);
+      const salt = randomBytes(32);
+      const key = await deriveKey(password, salt, ITERATIONS);
+      return new VaultSession(key, salt, []);
+    }
+    static parse(text) {
+      try {
+        if (typeof text === "string") return JSON.parse(text);
+        return text;
+      } catch {
+        throw new VaultError("CORRUPT", "命例库文件不是有效 JSON，疑似损坏");
+      }
+    }
+    static async import(text, password) {
+      assertCrypto();
+      const envelope = VaultSession.parse(text);
+      const { salt, iv, ciphertext } = validateEnvelope(envelope);
+      try {
+        const key = await deriveKey(password, salt, ITERATIONS);
+        const plain = await webcrypto.subtle.decrypt(
+          { name: "AES-GCM", iv, additionalData: encoder.encode(AAD), tagLength: 128 },
+          key, ciphertext
+        );
+        const payload = JSON.parse(decoder.decode(plain));
+        if (payload.format !== "ziping-vault-data" || payload.version !== VERSION || !Array.isArray(payload.cases)) {
+          throw new VaultError("CORRUPT", "解密后的命例库结构损坏");
+        }
+        const seen = new Set();
+        const cases = payload.cases.map(sanitizeCase);
+        for (const item of cases) {
+          if (seen.has(item.id)) throw new VaultError("CORRUPT", "命例库包含重复编号");
+          seen.add(item.id);
+        }
+        return new VaultSession(key, salt, cases);
+      } catch (error) {
+        if (error instanceof VaultError) throw error;
+        if (error?.name === "OperationError") throw new VaultError("AUTH", "口令错误或密文已损坏，拒绝解锁");
+        throw new VaultError("CORRUPT", "密文无法解密，文件可能已损坏");
+      }
+    }
+    _assertOpen() { if (this.locked || !this._key) throw new VaultError("LOCKED", "命例库已锁定"); }
+    list() {
+      this._assertOpen();
+      return this._cases.map(item => ({ id: item.id, input: { ...item.input }, createdAt: item.createdAt, updatedAt: item.updatedAt }));
+    }
+    count() { this._assertOpen(); return this._cases.length; }
+    get(id) {
+      this._assertOpen();
+      const found = this._cases.find(v => v.id === id);
+      return found ? { ...found, input: { ...found.input } } : null;
+    }
+    add(input) {
+      this._assertOpen();
+      const item = sanitizeCase({ id: newId(), input, createdAt: new Date().toISOString() });
+      this._cases.push(item);
+      return { ...item, input: { ...item.input } };
+    }
+    replace(id, input) {
+      this._assertOpen();
+      const index = this._cases.findIndex(v => v.id === id);
+      if (index < 0) throw new VaultError("NOT_FOUND", "命例不存在");
+      this._cases[index] = sanitizeCase({ id, input, createdAt: this._cases[index].createdAt });
+      return { ...this._cases[index], input: { ...this._cases[index].input } };
+    }
+    remove(id) {
+      this._assertOpen();
+      const index = this._cases.findIndex(v => v.id === id);
+      if (index < 0) throw new VaultError("NOT_FOUND", "命例不存在");
+      this._cases.splice(index, 1);
+    }
+    async encrypt() {
+      this._assertOpen();
+      assertCrypto();
+      const iv = randomBytes(12);
+      const payload = JSON.stringify({ format: "ziping-vault-data", version: VERSION, cases: this._cases });
+      const ciphertext = new Uint8Array(await webcrypto.subtle.encrypt(
+        { name: "AES-GCM", iv, additionalData: encoder.encode(AAD), tagLength: 128 },
+        this._key, encoder.encode(payload)
+      ));
+      return JSON.stringify({
+        format: FORMAT, version: VERSION,
+        kdf: { name: "PBKDF2", hash: "SHA-256", iterations: ITERATIONS, salt: base64Encode(this._salt) },
+        cipher: { name: "AES-GCM", keyBits: 256, iv: base64Encode(iv) },
+        ciphertext: base64Encode(ciphertext)
+      }, null, 2) + "\n";
+    }
+    lock() {
+      if (Array.isArray(this._cases)) this._cases.length = 0;
+      this._key = null;
+      this._salt = null;
+      this._cases = [];
+      this.locked = true;
+    }
+  }
+
+  return { VaultSession, VaultError, validatePassword, constants: { FORMAT, VERSION, ITERATIONS, AAD } };
+});
+
+(function () {
+  "use strict";
+  const Engine = globalThis.ZipingEngine;
+  const Vault = globalThis.ZipingVault;
+  const $ = id => document.getElementById(id);
+  let session = null;
+  let currentChart = null;
+  let currentSavedId = null;
+  let editingSavedId = null;
+  let selectedDayun = 0;
+  let selectedYear = null;
+  let idleTimer = null;
+  let toastTimer = null;
+  let securityEpoch = 0;
+  let modalSequence = 0;
+  let activeModal = 0;
+  let pendingFilePick = null;
+  let savePendingEpoch = null;
+  const pendingDownloads = new Map();
+
+  function h(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        if (value == null || value === false) continue;
+        if (key === "class") node.className = value;
+        else if (key === "text") node.textContent = value;
+        else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+        else if (value === true) node.setAttribute(key, "");
+        else node.setAttribute(key, String(value));
+      }
+    }
+    for (const child of children.flat()) {
+      if (child == null) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+  function clear(node) { node.replaceChildren(); }
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(node => node.classList.toggle("active", node.id === id));
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+  function clearToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    $("toast").hidden = true;
+    $("toast").textContent = "";
+  }
+  function toast(message) {
+    clearTimeout(toastTimer);
+    const node = $("toast");
+    node.textContent = message;
+    node.hidden = false;
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      node.hidden = true;
+    }, 2600);
+  }
+  function isCurrentOperation(epoch, vault = null) {
+    return epoch === securityEpoch && (!vault || (session === vault && !vault.locked));
+  }
+  function closeModal() {
+    modalSequence++;
+    activeModal = 0;
+    clear($("modalLayer"));
+    $("modalLayer").hidden = true;
+  }
+  function openModal({ title, description, fields = [], confirmText = "确认", danger = false, onSubmit }) {
+    closeModal();
+    const modalToken = ++modalSequence;
+    activeModal = modalToken;
+    const layer = $("modalLayer");
+    const error = h("p", { class: "form-error", role: "alert" });
+    const form = h("form", { novalidate: true });
+    const inputs = {};
+    fields.forEach((field, index) => {
+      const input = h("input", {
+        type: field.type || "password", name: field.name, required: true, minlength: field.minlength || null,
+        autocomplete: field.type === "password" || !field.type ? "new-password" : "off",
+        "data-lpignore": "true"
+      });
+      inputs[field.name] = input;
+      form.append(h("label", null, h("span", { text: field.label }), input));
+      if (index === 0) setTimeout(() => {
+        if (activeModal === modalToken) input.focus();
+      }, 0);
+    });
+    const cancel = h("button", { class: "secondary", type: "button", text: "取消", onclick: closeModal });
+    const submit = h("button", { class: danger ? "primary danger" : "primary", type: "submit", text: confirmText });
+    const close = h("button", { class: "close-modal", type: "button", "aria-label": "关闭", text: "×", onclick: closeModal });
+    form.append(error, h("div", { class: "modal-actions" }, cancel, submit));
+    let busy = false;
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      error.textContent = "";
+      submit.disabled = true;
+      cancel.disabled = true;
+      close.disabled = true;
+      const submitEpoch = securityEpoch;
+      const stillOpen = () => isCurrentOperation(submitEpoch) && activeModal === modalToken;
+      try {
+        await onSubmit(inputs, stillOpen, submitEpoch);
+        if (stillOpen()) closeModal();
+      } catch (err) {
+        if (!stillOpen()) return;
+        error.textContent = err.message || "操作失败";
+        submit.disabled = false;
+        cancel.disabled = false;
+        close.disabled = false;
+        busy = false;
+      }
+    });
+    const dialog = h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": title },
+      close, h("h2", { text: title }), description ? h("p", { text: description }) : null, form
+    );
+    layer.append(dialog);
+    layer.hidden = false;
+  }
+  function downloadText(filename, text) {
+    const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = h("a", { href: url, download: filename });
+    const timer = setTimeout(() => {
+      URL.revokeObjectURL(url);
+      pendingDownloads.delete(url);
+    }, 1000);
+    pendingDownloads.set(url, timer);
+    try {
+      document.body.append(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      clearTimeout(timer);
+      pendingDownloads.delete(url);
+      URL.revokeObjectURL(url);
+      throw err;
+    }
+  }
+  async function exportVaultFor(vault, epoch, message = "") {
+    if (!isCurrentOperation(epoch, vault)) return false;
+    let text;
+    try {
+      text = await vault.encrypt();
+    } catch (err) {
+      if (!isCurrentOperation(epoch, vault)) return false;
+      throw err;
+    }
+    if (!isCurrentOperation(epoch, vault)) return false;
+    downloadText("my-ziping-vault.ziping.json", text);
+    if (!isCurrentOperation(epoch, vault)) return false;
+    if (message) toast(message);
+    return true;
+  }
+  async function exportVault() {
+    const vault = session;
+    const epoch = securityEpoch;
+    if (!vault || !isCurrentOperation(epoch, vault)) return;
+    try {
+      await exportVaultFor(vault, epoch, "已生成最新密文文件，请立即保存并覆盖旧版");
+    } catch (err) {
+      if (isCurrentOperation(epoch, vault)) toast(err.message || "生成密文文件失败");
+    }
+  }
+  function currentPassword(inputs) {
+    const password = inputs.password.value;
+    if (inputs.confirm && password !== inputs.confirm.value) throw new Error("两次口令不一致");
+    Vault.validatePassword(password);
+    return password;
+  }
+  function clearPasswordInputs(inputs) {
+    Object.values(inputs).forEach(input => { input.value = ""; });
+  }
+  function askCreateVault() {
+    openModal({
+      title: "创建个人命例库", confirmText: "创建并解锁", description: "口令至少 12 位，并含大写、小写、数字、符号中的三类。口令不可找回；命例库文件需由你自行保存最新版。",
+      fields: [
+        { name: "password", label: "设置个人口令（不回显）" },
+        { name: "confirm", label: "再次输入口令确认" }
+      ],
+      onSubmit: async (inputs, stillOpen) => {
+        const password = currentPassword(inputs);
+        clearPasswordInputs(inputs);
+        const created = await Vault.VaultSession.create(password);
+        if (!stillOpen()) {
+          created.lock();
+          return;
+        }
+        session = created;
+        renderVault();
+        toast("已创建空命例库；请手动导出并妥善保存文件");
+      }
+    });
+  }
+  function askImportVault(text) {
+    openModal({
+      title: "解锁个人命例库", confirmText: "解锁", description: "口令只在本次会话内存中派生密钥，不写入页面存储。错误口令或损坏文件会被拒绝。",
+      fields: [{ name: "password", label: "个人口令（不回显）" }],
+      onSubmit: async (inputs, stillOpen) => {
+        const password = inputs.password.value;
+        clearPasswordInputs(inputs);
+        const imported = await Vault.VaultSession.import(text, password);
+        if (!stillOpen()) {
+          imported.lock();
+          return;
+        }
+        session = imported;
+        renderVault();
+        toast("命例库已在本机解锁");
+      }
+    });
+  }
+  function chooseVaultFile() {
+    const input = $("vaultFileInput");
+    pendingFilePick = { epoch: securityEpoch };
+    input.value = "";
+    try {
+      input.click();
+    } catch (err) {
+      pendingFilePick = null;
+      toast(err.message || "无法打开文件选择器");
+    }
+  }
+  async function saveIntoVault(vault, epoch, chart, input, preferredId) {
+    if (!isCurrentOperation(epoch, vault)) return false;
+    let savedId = preferredId && vault.get(preferredId) ? preferredId : null;
+    if (savedId) vault.replace(savedId, input);
+    else savedId = vault.add(input).id;
+    if (isCurrentOperation(epoch, vault) && currentChart === chart) {
+      currentSavedId = savedId;
+      $("saveCaseBtn").textContent = "更新密文文件";
+    }
+    const exported = await exportVaultFor(vault, epoch);
+    if (!exported || !isCurrentOperation(epoch, vault)) return false;
+    if (currentChart === chart) {
+      currentSavedId = savedId;
+      $("saveCaseBtn").textContent = "更新密文文件";
+    }
+    return true;
+  }
+  function saveCurrentCase() {
+    const chart = currentChart;
+    if (!chart) return;
+    const epoch = securityEpoch;
+    const input = { ...chart.input };
+    const vault = session;
+    if (vault) {
+      if (savePendingEpoch !== null) return;
+      savePendingEpoch = epoch;
+      const button = $("saveCaseBtn");
+      button.disabled = true;
+      button.textContent = "正在生成最新文件…";
+      (async () => {
+        try {
+          const exported = await saveIntoVault(vault, epoch, chart, input, currentSavedId);
+          if (exported && isCurrentOperation(epoch, vault)) toast("命例已保存，最新密文已下载；请替换旧文件");
+        } catch (err) {
+          if (isCurrentOperation(epoch, vault)) toast(err.message || "保存或生成文件失败");
+        } finally {
+          if (savePendingEpoch === epoch) {
+            savePendingEpoch = null;
+            if (isCurrentOperation(epoch, vault)) {
+              button.disabled = false;
+              button.textContent = currentSavedId ? "更新密文文件" : "保存至命例库";
+            }
+          }
+        }
+      })();
+      return;
+    }
+    openModal({
+      title: "先创建个人命例库", confirmText: "保存并下载", description: "保存当前命盘前需要设置个人口令。随后浏览器会下载最新密文文件；页面不会自动把它存回磁盘。",
+      fields: [
+        { name: "password", label: "设置个人口令（至少 12 位）" },
+        { name: "confirm", label: "再次输入口令确认" }
+      ],
+      onSubmit: async (inputs, stillOpen, submitEpoch) => {
+        if (!stillOpen() || currentChart !== chart) return;
+        const password = currentPassword(inputs);
+        clearPasswordInputs(inputs);
+        const created = await Vault.VaultSession.create(password);
+        if (!stillOpen() || currentChart !== chart) {
+          created.lock();
+          return;
+        }
+        session = created;
+        try {
+          const exported = await saveIntoVault(created, submitEpoch, chart, input, null);
+          if (exported && stillOpen()) toast("命例已保存至新库，最新密文已下载；请替换旧文件");
+        } catch (err) {
+          if (stillOpen()) toast("命例已存入本次解锁的库；文件生成失败，请点“更新密文文件”重试");
+        }
+      }
+    });
+  }
+  function renderPillar(p) {
+    if (p.unknown) return h("article", { class: "pillar-card" },
+      h("div", { class: "pillar-title", text: p.title }), h("div", { class: "unknown-pillar", text: "时辰未详" }),
+      h("div", { class: "meta-line", text: "不填 12 点，不冒充已知" })
+    );
+    const hidden = h("div", { class: "hidden-list" });
+    p.hidden.forEach(item => hidden.append(h("div", { class: "hidden-item" },
+      h("span", { class: "element-" + item.element, text: item.gan }), " ", h("em", { text: item.role + " · " }), item.tenGod
+    )));
+    return h("article", { class: "pillar-card" },
+      h("div", { class: "pillar-title", text: p.title }),
+      h("div", { class: "stem-god", text: p.tenGod }),
+      h("div", { class: "big-pillar" },
+        h("span", { class: "element-" + p.stemElement, text: p.stem }),
+        h("span", { class: "element-" + p.branchElement, text: p.branch })
+      ),
+      hidden,
+      h("div", { class: "meta-line", text: p.nayin }),
+      h("div", { class: "meta-line", text: "旬空 " + p.xunkong })
+    );
+  }
+  function summaryRows(rows) {
+    return rows.map(([label, value]) => h("div", { class: "summary-row" }, h("span", { text: label }), h("b", { text: value })));
+  }
+  function renderResult() {
+    if (!currentChart) return;
+    const chart = currentChart;
+    const renderEpoch = securityEpoch;
+    const sameChart = () => isCurrentOperation(renderEpoch) && currentChart === chart;
+    $("resultMeta").textContent = `${chart.input.name ? chart.input.name + " · " : ""}${chart.solar.text} · ${chart.input.gender}`;
+    const saveButton = $("saveCaseBtn");
+    saveButton.textContent = currentSavedId ? "更新密文文件" : "保存至命例库";
+    saveButton.disabled = savePendingEpoch !== null;
+    const root = $("resultContent");
+    clear(root);
+    const grid = h("div", { class: "pillar-grid" });
+    ["year", "month", "day", "hour"].forEach(key => grid.append(renderPillar(chart.pillars[key])));
+    root.append(grid);
+    if (chart.uncertainty) root.append(h("div", { class: "alert", text: `${chart.uncertainty.summary} 年柱：${chart.uncertainty.year.join(" / ")}；月柱：${chart.uncertainty.month.join(" / ")}。` }));
+    if (chart.input.unknownTime) root.append(h("div", { class: "alert", text: "时辰不详：时柱留空，不使用中午 12 点代替；精确起运、大运和流月计算均已停止。" }));
+    const info = h("div", { class: "result-grid" },
+      h("section", { class: "result-card" }, h("h2", { text: "盘面摘要" }), ...summaryRows([
+        ["公历", chart.solar.text], ["农历", chart.lunar?.text || "未覆盖"], ["日主", `${chart.dayMaster.gan}${chart.dayMaster.element} · ${chart.dayMaster.yinYang}`],
+        ["交节", `上一节 ${chart.terms.previousJie.name} ${chart.terms.previousJie.at.slice(0, 16)}`],
+        ["下一节", `${chart.terms.nextJie.name} ${chart.terms.nextJie.at.slice(0, 16)}`]
+      ])),
+      h("section", { class: "result-card" }, h("h2", { text: "口径与边界" }), ...summaryRows([
+        ["时区", chart.convention.timezone], ["换年 / 换月", "立春换年 · 十二节换月"], ["子时", chart.convention.dayBoundary],
+        ["真太阳时", chart.convention.trueSolarTime], ["支持范围", chart.convention.span], ["农历历表", chart.convention.lunarTable]
+      ]))
+    );
+    root.append(info);
+    if (chart.luck) {
+      const luck = chart.luck;
+      const strip = h("div", { class: "dayun-strip", "aria-label": "大运" });
+      luck.dayun.forEach((item, index) => strip.append(h("button", {
+        type: "button", class: "dayun-btn" + (index === selectedDayun ? " active" : ""),
+        onclick: () => {
+          if (!sameChart()) return;
+          selectedDayun = index;
+          selectedYear = null;
+          renderResult();
+        }
+      }, h("b", { text: item.pillar }), h("small", { text: item.start.slice(0, 10) + " 起" }))));
+      const luckCard = h("section", { class: "result-card luck-card" },
+        h("div", { class: "luck-head" }, h("h2", { text: "起运与大运" }), h("p", { text: `${luck.rule}；距${luck.targetJie} ${luck.distanceDays.toFixed(2)} 日` })),
+        h("div", { class: "luck-head" }, h("b", { text: `公历交运：${luck.start}` }), h("span", { text: `${luck.direction} · 折 ${luck.duration.years}年${luck.duration.months}月${luck.duration.days}日` })),
+        strip
+      );
+      const chosen = luck.dayun[selectedDayun];
+      const years = h("div", { class: "year-strip" });
+      chosen.annuals.forEach(year => years.append(h("button", {
+        type: "button", class: "year-btn" + (year.year === selectedYear ? " active" : ""), text: `${year.year} ${year.pillar}`,
+        onclick: () => {
+          if (!sameChart()) return;
+          selectedYear = year.year;
+          renderResult();
+        }
+      })));
+      luckCard.append(years);
+      if (selectedYear) {
+        const months = Engine.liuMonths(selectedYear);
+        const tbody = h("tbody");
+        months.forEach(month => tbody.append(h("tr", null,
+          h("td", { text: month.pillar }), h("td", { text: month.name }), h("td", { text: month.start.slice(0, 10) }), h("td", { text: month.end.slice(0, 10) })
+        )));
+        luckCard.append(h("table", { class: "month-table" },
+          h("thead", null, h("tr", null, h("th", { text: "月柱" }), h("th", { text: "节令" }), h("th", { text: "起" }), h("th", { text: "止" }))), tbody
+        ));
+      }
+      root.append(luckCard);
+    }
+  }
+  function caseSummary(item) {
+    const i = item.input;
+    const calendar = i.calendar === "lunar" ? `农历${i.leap ? "闰" : ""}` : "公历";
+    const time = i.unknownTime ? "时辰不详" : `${String(i.hour).padStart(2, "0")}:${String(i.minute).padStart(2, "0")}`;
+    return `${calendar} ${i.year}-${String(i.month).padStart(2, "0")}-${String(i.day).padStart(2, "0")} · ${time} · ${i.gender}`;
+  }
+  function renderVault() {
+    const root = $("vaultContent");
+    clear(root);
+    if (!session) {
+      root.append(h("div", { class: "paper-card vault-empty" },
+        h("h2", { text: "尚未解锁个人库" }),
+        h("p", { class: "lead", text: "命例不会自动出现，也不会列出别人的资料。请新建个人库，或选择你自己保存的密文文件并输入口令。" }),
+        h("div", { class: "vault-actions" },
+          h("button", { class: "primary", type: "button", text: "新建命例库", onclick: askCreateVault }),
+          h("button", { class: "secondary", type: "button", text: "导入并解锁", onclick: chooseVaultFile })
+        )
+      ));
+      return;
+    }
+    const vault = session;
+    const renderEpoch = securityEpoch;
+    const items = vault.list();
+    root.append(
+      h("div", { class: "warn-box", text: "每次新增、修改或删除后请保存浏览器下载的新密文，并手动替换旧文件；页面不能覆盖磁盘文件。口令不可找回，也没有云同步。" }),
+      h("div", { class: "vault-toolbar" },
+        h("span", { text: `当前独立命例库 · ${items.length} 例` }),
+        h("div", null,
+          h("button", { class: "secondary compact", type: "button", text: "手动导出下载", onclick: exportVault }),
+          h("button", { class: "text-btn danger", type: "button", text: "锁定并清空", onclick: () => lockAll("已锁定并清空所有私密内容") })
+        )
+      )
+    );
+    if (!items.length) {
+      root.append(h("div", { class: "paper-card vault-empty" }, h("p", { text: "这个库还是空的。可在新排盘结果页主动保存。" })));
+      return;
+    }
+    const list = h("div", { class: "case-list" });
+    items.forEach(item => {
+      const actions = h("div", { class: "case-actions" },
+        h("button", { class: "secondary compact", type: "button", text: "查看并重新排盘", onclick: () => {
+          if (!isCurrentOperation(renderEpoch, vault)) return;
+          try {
+            currentChart = Engine.calculate(item.input);
+            currentSavedId = item.id;
+            editingSavedId = null;
+            selectedDayun = 0;
+            selectedYear = null;
+            renderResult();
+            showScreen("screen-result");
+            touchIdle();
+          } catch (err) {
+            toast(err.message);
+          }
+        } }),
+        h("button", { class: "text-btn danger", type: "button", text: "删除", onclick: () => {
+          if (!isCurrentOperation(renderEpoch, vault)) return;
+          openModal({
+            title: "删除这则命例？", description: "删除只在当前内存库生效。确认后会下载更新后的密文，请手动替换旧文件；旧文件本身不会自行改变。", confirmText: "确认删除", danger: true,
+            onSubmit: async (_inputs, stillOpen, submitEpoch) => {
+              if (!stillOpen() || !isCurrentOperation(submitEpoch, vault)) return;
+              vault.remove(item.id);
+              if (currentSavedId === item.id) currentSavedId = null;
+              const exported = await exportVaultFor(vault, submitEpoch);
+              if (!exported || !stillOpen()) return;
+              renderVault();
+              toast("命例已删除，更新后的密文已下载；请手动替换旧文件");
+            }
+          });
+        } })
+      );
+      list.append(h("article", { class: "paper-card case-row" },
+        h("div", { class: "case-main" }, h("b", { text: item.input.name || "未命名命例" }), h("p", { text: caseSummary(item) })),
+        actions
+      ));
+    });
+    root.append(list);
+  }
+  function resetForm() {
+    $("chartForm").reset();
+    ["year", "month", "day", "hour", "minute"].forEach(id => { $(id).value = ""; });
+    $("alias").value = "";
+    $("calendar").value = "solar";
+    $("gender").value = "";
+    $("leap").checked = false;
+    $("unknownTime").checked = false;
+    $("leapLine").hidden = true;
+    $("dateLegend").textContent = "公历年月日";
+    $("year").min = "1900";
+    $("day").max = "31";
+    $("hour").disabled = false;
+    $("minute").disabled = false;
+    $("formError").textContent = "";
+    editingSavedId = null;
+  }
+  function fillForm(input) {
+    const lunar = input.calendar === "lunar";
+    $("calendar").value = lunar ? "lunar" : "solar";
+    $("dateLegend").textContent = lunar ? "农历年月日" : "公历年月日";
+    $("leapLine").hidden = !lunar;
+    $("day").max = lunar ? "30" : "31";
+    $("year").value = String(input.year);
+    $("month").value = String(input.month);
+    $("day").value = String(input.day);
+    $("gender").value = input.gender;
+    $("leap").checked = Boolean(input.leap);
+    $("unknownTime").checked = Boolean(input.unknownTime);
+    $("hour").disabled = Boolean(input.unknownTime);
+    $("minute").disabled = Boolean(input.unknownTime);
+    $("hour").value = input.unknownTime ? "" : String(input.hour);
+    $("minute").value = input.unknownTime ? "" : String(input.minute);
+    $("alias").value = input.name || "";
+  }
+  function lockAll(message = "") {
+    // 先淘汰全部异步操作，再销毁密钥和 DOM；任何晚到的 Promise 都不能重新赋值。
+    securityEpoch++;
+    pendingFilePick = null;
+    savePendingEpoch = null;
+    clearTimeout(idleTimer);
+    idleTimer = null;
+    clearToast();
+    const oldSession = session;
+    session = null;
+    currentChart = null;
+    currentSavedId = null;
+    editingSavedId = null;
+    selectedDayun = 0;
+    selectedYear = null;
+    if (oldSession) {
+      try { oldSession.lock(); } catch {}
+    }
+    clear($("resultContent"));
+    clear($("vaultContent"));
+    closeModal();
+    resetForm();
+    $("vaultFileInput").value = "";
+    $("resultMeta").textContent = "";
+    $("saveCaseBtn").textContent = "保存至命例库";
+    $("saveCaseBtn").disabled = false;
+    showScreen("screen-home");
+    if (message) toast(message);
+  }
+  function touchIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      idleTimer = null;
+      lockAll("闲置五分钟，已自动锁定并清空");
+    }, 5 * 60 * 1000);
+  }
+
+  $("newChartBtn").addEventListener("click", () => {
+    lockAll();
+    showScreen("screen-new");
+    touchIdle();
+  });
+  $("myVaultBtn").addEventListener("click", () => {
+    lockAll();
+    renderVault();
+    showScreen("screen-vault");
+    touchIdle();
+  });
+  document.querySelectorAll("[data-home]").forEach(button => button.addEventListener("click", () => {
+    lockAll("已返回首页并锁定、清空当前内容");
+  }));
+  $("brandHome").addEventListener("click", () => {
+    lockAll("已返回首页并锁定、清空当前内容");
+  });
+  $("calendar").addEventListener("change", () => {
+    const lunar = $("calendar").value === "lunar";
+    $("dateLegend").textContent = lunar ? "农历年月日" : "公历年月日";
+    $("leapLine").hidden = !lunar;
+    $("day").max = lunar ? "30" : "31";
+  });
+  $("unknownTime").addEventListener("change", () => {
+    const unknown = $("unknownTime").checked;
+    $("hour").disabled = unknown;
+    $("minute").disabled = unknown;
+    if (unknown) {
+      $("hour").value = "";
+      $("minute").value = "";
+    }
+  });
+  function inputNumber(id) {
+    const value = $(id).value;
+    return value === "" ? null : Number(value);
+  }
+  $("chartForm").addEventListener("submit", event => {
+    event.preventDefault();
+    $("formError").textContent = "";
+    try {
+      const input = {
+        calendar: $("calendar").value, year: inputNumber("year"), month: inputNumber("month"), day: inputNumber("day"),
+        hour: inputNumber("hour"), minute: inputNumber("minute"), gender: $("gender").value,
+        name: $("alias").value, leap: $("leap").checked, unknownTime: $("unknownTime").checked
+      };
+      currentChart = Engine.calculate(input);
+      currentSavedId = editingSavedId;
+      editingSavedId = null;
+      selectedDayun = 0;
+      selectedYear = null;
+      renderResult();
+      showScreen("screen-result");
+      touchIdle();
+    } catch (err) {
+      $("formError").textContent = err.message || "输入有误，请检查后重试";
+    }
+  });
+  $("editChartBtn").addEventListener("click", () => {
+    const input = currentChart?.input;
+    const savedId = currentSavedId;
+    resetForm();
+    if (input) fillForm(input);
+    editingSavedId = input ? savedId : null;
+    showScreen("screen-new");
+    touchIdle();
+  });
+  $("saveCaseBtn").addEventListener("click", saveCurrentCase);
+  $("vaultFileInput").addEventListener("change", async event => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    const pick = pendingFilePick;
+    pendingFilePick = null;
+    input.value = "";
+    if (!file || !pick || pick.epoch !== securityEpoch || !isCurrentOperation(pick.epoch)) return;
+    const readEpoch = securityEpoch;
+    try {
+      if (file.size > 10 * 1024 * 1024) throw new Error("命例库文件异常过大，已拒绝");
+      const text = await file.text();
+      if (!isCurrentOperation(readEpoch)) return;
+      askImportVault(text);
+    } catch (err) {
+      if (isCurrentOperation(readEpoch)) toast(err.message || "读取命例库文件失败");
+    }
+  });
+  ["pointerdown", "touchstart", "keydown"].forEach(name => window.addEventListener(name, touchIdle, { passive: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) lockAll();
+  });
+  document.addEventListener("freeze", () => lockAll());
+  window.addEventListener("pagehide", () => lockAll());
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) lockAll();
+  });
+  touchIdle();
+})();
+</script>
+</body>
+</html>

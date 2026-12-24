@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>子平 · 离线排盘</title>
+  <style>/*__STYLES__*/</style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <button class="brand" id="brandHome" type="button" aria-label="返回首页">
+      <span class="seal" aria-hidden="true">子平</span><span><b>子平</b><small>离线排盘</small></span>
+    </button>
+    <span class="offline-pill"><i></i>本地离线</span>
+  </header>
+  <main id="app">
+    <section class="screen active landing" id="screen-home" aria-labelledby="homeTitle">
+      <div class="hero-mark" aria-hidden="true">命</div>
+      <p class="eyebrow">无网络 · 无账户 · 无记录</p>
+      <h1 id="homeTitle">四时有序，命理可参</h1>
+      <p class="lead">以立春定岁、十二节定月。资料只留在当前页面，只有主动保存时才进入你的加密命例库。</p>
+      <div class="home-actions">
+        <button class="primary big" id="newChartBtn" type="button"><span>起一张新盘</span><small>不预填，不留历史</small></button>
+        <button class="secondary big" id="myVaultBtn" type="button"><span>我的命例</span><small>独立个人密文库</small></button>
+      </div>
+      <p class="quiet-note">所有历法与排盘均在设备内完成。返回首页、离开页面、切到后台或闲置五分钟都会立即锁定并清空当前内容，回到页面后不会自动恢复。</p>
+    </section>
+
+    <section class="screen" id="screen-new" aria-labelledby="newTitle">
+      <div class="section-head">
+        <button class="text-btn back" data-home type="button">← 返回</button>
+        <div><p class="eyebrow">NEW CHART</p><h1 id="newTitle">新建排盘</h1></div>
+      </div>
+      <form id="chartForm" class="paper-card form-card" autocomplete="off" novalidate>
+        <div class="form-note"><b>北京时间 UTC+8</b><span>不做真太阳时修正</span></div>
+        <div class="field-row two">
+          <label><span>历法</span><select id="calendar" name="calendar"><option value="solar">公历</option><option value="lunar">农历（支持闰月）</option></select></label>
+          <label><span>性别</span><select id="gender" name="gender" required><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select></label>
+        </div>
+        <fieldset class="date-group">
+          <legend id="dateLegend">公历年月日</legend>
+          <div class="field-row date-fields">
+            <label><span>年</span><input id="year" name="year" type="number" min="1900" max="2100" inputmode="numeric" placeholder="1990" required></label>
+            <label><span>月</span><input id="month" name="month" type="number" min="1" max="12" inputmode="numeric" placeholder="01" required></label>
+            <label><span>日</span><input id="day" name="day" type="number" min="1" max="31" inputmode="numeric" placeholder="01" required></label>
+          </div>
+          <label class="check-line" id="leapLine" hidden><input id="leap" name="leap" type="checkbox"><span>这是闰月（所选年份须确有该闰月）</span></label>
+        </fieldset>
+        <div class="field-row time-head">
+          <label><span>出生时间</span><div class="time-pair"><input id="hour" name="hour" type="number" min="0" max="23" inputmode="numeric" placeholder="时" aria-label="小时"><b>:</b><input id="minute" name="minute" type="number" min="0" max="59" inputmode="numeric" placeholder="分" aria-label="分钟"></div></label>
+          <label class="check-line unknown"><input id="unknownTime" name="unknownTime" type="checkbox"><span>时辰不详</span></label>
+        </div>
+        <label><span>化名（可选，仅便于你自己辨认）</span><input id="alias" name="alias" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="留空即可"></label>
+        <p class="form-error" id="formError" role="alert"></p>
+        <button class="primary submit" type="submit">开始排盘 <span>→</span></button>
+        <p class="privacy-line">新盘不预填、不跨会话记住或上传；仅当前解锁命例点“修改输入”时在会话内回填。返回首页、切到后台、离开页面或闲置五分钟即锁定清空，口令弹层也不例外。</p>
+      </form>
+    </section>
+
+    <section class="screen" id="screen-result" aria-labelledby="resultTitle">
+      <div class="section-head result-heading">
+        <div><p class="eyebrow">BIRTH CHART</p><h1 id="resultTitle">命盘</h1><p id="resultMeta" class="result-meta"></p></div>
+        <div class="head-actions"><button class="text-btn" id="editChartBtn" type="button">修改输入</button><button class="secondary compact" id="saveCaseBtn" type="button">保存至命例库</button></div>
+      </div>
+      <div id="resultContent"></div>
+    </section>
+
+    <section class="screen" id="screen-vault" aria-labelledby="vaultTitle">
+      <div class="section-head">
+        <button class="text-btn back" data-home type="button">← 返回</button>
+        <div><p class="eyebrow">PRIVATE VAULT</p><h1 id="vaultTitle">我的命例</h1></div>
+      </div>
+      <div id="vaultContent"></div>
+    </section>
+  </main>
+  <footer><span>子平离线首版</span><span>资料仅在本机处理</span></footer>
+  <div id="modalLayer" class="modal-layer" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <input id="vaultFileInput" type="file" accept=".json,.ziping.json,application/json" hidden>
+  <script>/*__SCRIPTS__*/</script>
+</body>
+</html>
